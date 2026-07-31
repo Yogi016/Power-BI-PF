@@ -23,7 +23,7 @@ export async function buildPortfolioReportModel(
   input: PortfolioReportInput,
   onProgress?: ProgressCallback,
 ): Promise<PortfolioReportModel> {
-  const { projects, year, scopeLabel } = input;
+  const { projects, period, scopeLabel } = input;
   onProgress?.('Mengambil data portfolio…');
 
   const ids = projects.map((p) => p.id);
@@ -32,10 +32,10 @@ export async function buildPortfolioReportModel(
       console.warn('Portfolio report: project metadata fetch failed, continuing without it', e);
       return [] as Project[];
     }),
-    ids.length > 0 ? fetchPortfolioSCurve('monthly', ids, year).catch(() => []) : Promise.resolve([]),
+    ids.length > 0 ? fetchPortfolioSCurve('monthly', ids, period).catch(() => []) : Promise.resolve([]),
   ]);
 
   onProgress?.('Menghitung analitik…');
 
-  return assemblePortfolioModel(projects, year, scopeLabel, meta, curveRows);
+  return assemblePortfolioModel(projects, period, scopeLabel, meta, curveRows);
 }

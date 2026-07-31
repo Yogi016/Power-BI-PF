@@ -19,7 +19,7 @@ import {
   type ProjectHealth,
 } from '../../utils/dashboardMetrics';
 import { HEALTH_BADGE, ACTIVITY_BADGE } from '../../components/dashboard/projectHealth';
-import { yearLabel } from '../../utils/yearFilter';
+import { inPeriod, periodLabel, ALL_PERIODS, type PeriodFilter } from '../../utils/periodFilter';
 import { fmtPct, fmtSignedPct, fmtDate, fmtDateLong } from './format';
 import type { SemanticTone } from './reportTheme';
 
@@ -68,9 +68,9 @@ export interface Recommendation {
 export interface ProjectReportModel {
   generatedAt: Date;
 
-  /** Dashboard year filter in force, or `null` for every year. */
-  year: number | null;
-  /** "Tahun 2025" / "Semua Tahun". */
+  /** Dashboard period filter in force. */
+  period: PeriodFilter;
+  /** "Semua Tahun" / "Tahun 2026" / "Jan – Jul 2026". */
   periodLabel: string;
 
   project: {
@@ -165,14 +165,14 @@ export type ProgressCallback = (message: string) => void;
  * never disagree; the monthly s_curve rows are fetched separately because the
  * variance slide needs calendar months, not week indices.
  *
- * `year` mirrors the dashboard's year filter. The passed `project` is already
- * clipped to it by `filterProjectsByYear`, so the monthly rows must be clipped
- * too — otherwise the variance slide would span years the curve slide does not.
+ * `period` mirrors the dashboard's filter. The passed `project` is already
+ * clipped to it by `filterProjectsByPeriod`, so the monthly rows must be clipped
+ * too — otherwise the variance slide would span months the curve slide does not.
  */
 export async function buildProjectReportModel(
   project: ProjectData,
   onProgress?: ProgressCallback,
-  year: number | null = null,
+  period: PeriodFilter = ALL_PERIODS,
 ): Promise<ProjectReportModel> {
   onProgress?.('Mengambil data proyek…');
 
@@ -187,7 +187,7 @@ export async function buildProjectReportModel(
 
   onProgress?.('Menghitung analitik…');
 
-  return assembleReportModel(project, meta, activities, monthlyRaw, new Date(), year);
+  return assembleReportModel(project, meta, activities, monthlyRaw, new Date(), period);
 }
 
 /**
@@ -201,7 +201,7 @@ export function assembleReportModel(
   activities: ReportActivityRow[],
   monthlyRaw: SCurveDataPoint[],
   now: Date = new Date(),
-  year: number | null = null,
+  period: PeriodFilter = ALL_PERIODS,
 ): ProjectReportModel {
   const health = projectHealth(project);
   const planned = latestPlanned(project);
@@ -230,7 +230,11 @@ export function assembleReportModel(
   const monthly: VariancePoint[] = [];
   let prevPlan = 0;
   let prevActual = 0;
-  const monthlyInScope = year === null ? monthlyRaw : monthlyRaw.filter((p) => p.year === year);
+  // `SCurveDataPoint` carries year + periodIndex; for monthly rows periodIndex
+  // IS the calendar month, which is exactly what `inPeriod` expects.
+  const monthlyInScope = monthlyRaw.filter((p) =>
+    inPeriod({ week: p.periodLabel, weekIndex: p.periodIndex, year: p.year, month: p.periodIndex, baseline: p.baseline, actual: p.actual }, period),
+  );
   for (const p of monthlyInScope) {
     const plan = Number(p.baseline) || 0;
     const act = Number(p.actual) || 0;
@@ -273,8 +277,8 @@ export function assembleReportModel(
 
   const model: ProjectReportModel = {
     generatedAt: today,
-    year,
-    periodLabel: yearLabel(year),
+    period,
+    periodLabel: periodLabel(period),
     project: {
       id: project.id,
       name: meta?.name || project.name,

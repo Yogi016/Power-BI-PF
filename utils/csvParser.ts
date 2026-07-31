@@ -10,12 +10,14 @@ function parsePercentage(value: string): number {
 
 // Generate week labels: Juni-1, Juni-2, ..., Maret-4
 const MONTHS = ['Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember', 'Januari', 'Februari', 'Maret'];
+// Bulan kalender (1-12) untuk tiap entri MONTHS, dipakai filter rentang bulan.
+const MONTH_NUMBERS = [6, 7, 8, 9, 10, 11, 12, 1, 2, 3];
 const START_YEAR = 2024; // Tahun awal dataset (Juni) yang akan berlanjut ke tahun berikutnya
-function getWeekMeta(weekIndex: number): { label: string; year: number } {
+function getWeekMeta(weekIndex: number): { label: string; year: number; month: number } {
   const monthIndex = Math.floor(weekIndex / 4);
   const weekInMonth = (weekIndex % 4) + 1;
   const year = monthIndex >= 7 ? START_YEAR + 1 : START_YEAR;
-  return { label: `${MONTHS[monthIndex]}-${weekInMonth}`, year };
+  return { label: `${MONTHS[monthIndex]}-${weekInMonth}`, year, month: MONTH_NUMBERS[monthIndex] };
 }
 
 // Parse CSV dengan format SCURVE FINAL
@@ -35,7 +37,7 @@ export function parseSCurveCSV(csvContent: string): {
   const headers = headerLine.split(';').map(h => h.trim());
   
   // Cari kolom-kolom mingguan (Juni 1-4, Juli 1-4, dst)
-  const weekColumns: { index: number; label: string; year: number }[] = [];
+  const weekColumns: { index: number; label: string; year: number; month: number }[] = [];
   let weekIndex = 0;
   
   // Header dimulai dari kolom ke-5 (index 4) untuk mingguan
@@ -44,7 +46,7 @@ export function parseSCurveCSV(csvContent: string): {
     const header = headers[i];
     if (header && /^\d+$/.test(header)) {
       const meta = getWeekMeta(weekIndex);
-      weekColumns.push({ index: i, label: meta.label, year: meta.year });
+      weekColumns.push({ index: i, label: meta.label, year: meta.year, month: meta.month });
       weekIndex++;
     }
   }
@@ -165,7 +167,7 @@ export function parseSCurveCSV(csvContent: string): {
     
     if (rowType.includes('baseline scurve') || rowType.includes('baseline')) {
       // Parse data mingguan dari kolom ke-5 (index 4) dan seterusnya
-      weekColumns.forEach(({ index, label, year }, idx) => {
+      weekColumns.forEach(({ index, label, year, month }, idx) => {
         const colIndex = index;
         const value = parsePercentage(columns[colIndex] || '0');
         if (summaryBaseline.length <= idx) {
@@ -173,6 +175,7 @@ export function parseSCurveCSV(csvContent: string): {
             week: label,
             weekIndex: idx,
             year,
+            month,
             baseline: value,
             actual: 0,
           });
@@ -181,7 +184,7 @@ export function parseSCurveCSV(csvContent: string): {
         }
       });
     } else if (rowType.includes('kumulatif realisasi') || rowType.includes('kumulatif')) {
-      weekColumns.forEach(({ index, label, year }, idx) => {
+      weekColumns.forEach(({ index, label, year, month }, idx) => {
         const colIndex = index;
         const value = parsePercentage(columns[colIndex] || '0');
         if (summaryActual.length <= idx) {
@@ -189,6 +192,7 @@ export function parseSCurveCSV(csvContent: string): {
             week: label,
             weekIndex: idx,
             year,
+            month,
             baseline: 0,
             actual: value,
           });
@@ -208,16 +212,17 @@ export function parseSCurveCSV(csvContent: string): {
   
   if (summaryBaseline.length > 0 || summaryActual.length > 0) {
     const maxLength = Math.max(summaryBaseline.length, summaryActual.length, weekColumns.length);
-    mergedSummary = weekColumns.slice(0, maxLength).map(({ label, year }, idx) => ({
+    mergedSummary = weekColumns.slice(0, maxLength).map(({ label, year, month }, idx) => ({
       week: label,
       weekIndex: idx,
       year,
+      month,
       baseline: summaryBaseline[idx]?.baseline || 0,
       actual: summaryActual[idx]?.actual || 0,
     }));
   } else {
     // Jika tidak ada summary, buat dari aggregasi proyek
-    mergedSummary = weekColumns.map(({ label, year }, idx) => {
+    mergedSummary = weekColumns.map(({ label, year, month }, idx) => {
       let totalBaseline = 0;
       let totalActual = 0;
       
@@ -235,6 +240,7 @@ export function parseSCurveCSV(csvContent: string): {
         week: label,
         weekIndex: idx,
         year,
+        month,
         baseline: totalBaseline,
         actual: totalActual,
       };

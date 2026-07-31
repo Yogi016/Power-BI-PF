@@ -11,7 +11,7 @@ export function addCoverSlide(pptx: PptxGenJS, m: ProjectReportModel): void {
     // The period rides on the kicker: a deck built under a year filter must say
     // so on slide 1, or its numbers read as "today's" when they are not.
     kicker:
-      m.year === null
+      m.period.year === null
         ? 'Laporan Progres Proyek'
         : `Laporan Progres Proyek  ·  ${m.periodLabel}`,
     title: m.project.name,

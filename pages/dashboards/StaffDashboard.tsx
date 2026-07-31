@@ -6,12 +6,12 @@ import { ActionInbox } from '../../components/dashboard/ActionInbox';
 import { SCurvePanel } from '../../components/dashboard/SCurvePanel';
 import { ProjectPortfolio } from '../../components/dashboard/ProjectPortfolio';
 import { DashboardToolbar } from '../../components/dashboard/DashboardToolbar';
-import { useYearFilter } from '../../hooks/useYearFilter';
+import { usePeriodFilter } from '../../hooks/usePeriodFilter';
 import { atRiskProjects, projectHealth, latestProgress } from '../../utils/dashboardMetrics';
 
 export const StaffDashboard: React.FC = () => {
   const { projects: allProjects } = useData();
-  const { years, year, setYear, projects } = useYearFilter(allProjects);
+  const { years, months, period, setYear, setMonthRange, projects } = usePeriodFilter(allProjects);
   const avgProgress = projects.length
     ? Math.round(projects.reduce((sum, p) => sum + latestProgress(p), 0) / projects.length)
     : 0;
@@ -24,8 +24,10 @@ export const StaffDashboard: React.FC = () => {
         </div>
         <DashboardToolbar
           years={years}
-          year={year}
+          months={months}
+          period={period}
           onYearChange={setYear}
+          onMonthRangeChange={setMonthRange}
           projects={projects}
           scopeLabel="Proyek Saya"
         />
@@ -38,9 +40,9 @@ export const StaffDashboard: React.FC = () => {
       </div>
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         <ActionInbox role="staff_officer" />
-        <SCurvePanel projectIds={projects.map((p) => p.id)} year={year} title="Progres proyek saya" />
+        <SCurvePanel projectIds={projects.map((p) => p.id)} period={period} title="Progres proyek saya" />
       </div>
-      <ProjectPortfolio projects={projects} year={year} />
+      <ProjectPortfolio projects={projects} period={period} />
     </div>
   );
 };

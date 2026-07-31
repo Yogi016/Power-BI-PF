@@ -7,14 +7,14 @@ import { SCurvePanel } from '../../components/dashboard/SCurvePanel';
 import { AtRiskList } from '../../components/dashboard/AtRiskList';
 import { ProjectPortfolio } from '../../components/dashboard/ProjectPortfolio';
 import { DashboardToolbar } from '../../components/dashboard/DashboardToolbar';
-import { useYearFilter } from '../../hooks/useYearFilter';
+import { usePeriodFilter } from '../../hooks/usePeriodFilter';
 import { atRiskProjects, projectHealth } from '../../utils/dashboardMetrics';
 import { useCooperationDocuments } from '../../hooks/useCooperationDocuments';
 import { buildRoleDocumentInbox } from '../../lib/cooperationWorkflow';
 
 export const PhDashboard: React.FC = () => {
   const { projects: allProjects } = useData();
-  const { years, year, setYear, projects } = useYearFilter(allProjects);
+  const { years, months, period, setYear, setMonthRange, projects } = usePeriodFilter(allProjects);
   const { documents } = useCooperationDocuments();
   const needsReview = buildRoleDocumentInbox(documents, 'project_head').length;
   return (
@@ -26,8 +26,10 @@ export const PhDashboard: React.FC = () => {
         </div>
         <DashboardToolbar
           years={years}
-          year={year}
+          months={months}
+          period={period}
           onYearChange={setYear}
+          onMonthRangeChange={setMonthRange}
           projects={projects}
           scopeLabel="Proyek Ditugaskan"
         />
@@ -40,10 +42,10 @@ export const PhDashboard: React.FC = () => {
       </div>
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         <ActionInbox role="project_head" />
-        <SCurvePanel projectIds={projects.map((p) => p.id)} year={year} title="Progres proyek ditugaskan" />
+        <SCurvePanel projectIds={projects.map((p) => p.id)} period={period} title="Progres proyek ditugaskan" />
       </div>
       <AtRiskList projects={projects} />
-      <ProjectPortfolio projects={projects} year={year} />
+      <ProjectPortfolio projects={projects} period={period} />
     </div>
   );
 };

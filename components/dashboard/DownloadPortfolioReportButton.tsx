@@ -1,14 +1,14 @@
 import React, { useCallback, useRef, useState } from 'react';
 import { Download, Loader2 } from 'lucide-react';
 import type { ProjectData } from '../../types';
-import { yearLabel } from '../../utils/yearFilter';
+import { periodLabel, type PeriodFilter } from '../../utils/periodFilter';
 
 type Phase = { kind: 'idle' } | { kind: 'busy'; message: string } | { kind: 'error'; message: string };
 
 interface Props {
   /** The scoped set currently on screen; the deck covers exactly these. */
   projects: ProjectData[];
-  year: number | null;
+  period: PeriodFilter;
   scopeLabel: string;
 }
 
@@ -18,7 +18,7 @@ interface Props {
  * Mirrors DownloadReportButton (single project) — the report modules are pulled
  * in dynamically so pptxgenjs (~1 MB) stays off the dashboard's critical path.
  */
-export const DownloadPortfolioReportButton: React.FC<Props> = ({ projects, year, scopeLabel }) => {
+export const DownloadPortfolioReportButton: React.FC<Props> = ({ projects, period, scopeLabel }) => {
   const [phase, setPhase] = useState<Phase>({ kind: 'idle' });
   // State alone lags a rapid double-click, so a ref guards the second one.
   const running = useRef(false);
@@ -35,7 +35,7 @@ export const DownloadPortfolioReportButton: React.FC<Props> = ({ projects, year,
       ]);
 
       const onProgress = (message: string) => setPhase({ kind: 'busy', message });
-      const model = await buildPortfolioReportModel({ projects, year, scopeLabel }, onProgress);
+      const model = await buildPortfolioReportModel({ projects, period, scopeLabel }, onProgress);
       await generatePortfolioPPTX(model, onProgress);
       setPhase({ kind: 'idle' });
     } catch (error) {
@@ -47,7 +47,7 @@ export const DownloadPortfolioReportButton: React.FC<Props> = ({ projects, year,
     } finally {
       running.current = false;
     }
-  }, [projects, year, scopeLabel]);
+  }, [projects, period, scopeLabel]);
 
   const busy = phase.kind === 'busy';
   const empty = projects.length === 0;
@@ -61,7 +61,7 @@ export const DownloadPortfolioReportButton: React.FC<Props> = ({ projects, year,
         title={
           empty
             ? 'Tidak ada proyek pada filter ini'
-            : `Unduh laporan PowerPoint untuk ${projects.length} proyek (${yearLabel(year)})`
+            : `Unduh laporan PowerPoint untuk ${projects.length} proyek (${periodLabel(period)})`
         }
       >
         {busy ? <Loader2 size={16} className="animate-spin" /> : <Download size={16} />}

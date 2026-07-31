@@ -146,9 +146,9 @@ export function addMethodologySlide(pptx: PptxGenJS, m: ProjectReportModel): voi
     ['Proyek', `${m.project.name} (${m.project.id})`],
     ['PIC', m.project.pic || '—'],
     ['Periode proyek', `${fmtDate(m.project.startDate)} – ${fmtDate(m.project.endDate)}`],
-    ['Filter tahun', m.year === null
+    ['Periode laporan', m.period.year === null
       ? 'Semua tahun'
-      : `${m.year} — seluruh angka merupakan posisi kumulatif per akhir ${m.year}`],
+      : `${m.periodLabel} — seluruh angka merupakan posisi kumulatif per akhir periode ini`],
     ['Tanggal laporan', fmtDateLong(m.generatedAt)],
     ['Aktivitas terdata', `${m.activities.length} aktivitas, total bobot ${fmtPct(m.totalWeight)}`],
     ['Titik Kurva-S', `${m.curve.length} periode mingguan, ${m.monthly.length} periode bulanan`],

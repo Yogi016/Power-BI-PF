@@ -6,14 +6,14 @@ import { ActionInbox } from '../../components/dashboard/ActionInbox';
 import { AtRiskList } from '../../components/dashboard/AtRiskList';
 import { ProjectPortfolio } from '../../components/dashboard/ProjectPortfolio';
 import { DashboardToolbar } from '../../components/dashboard/DashboardToolbar';
-import { useYearFilter } from '../../hooks/useYearFilter';
+import { usePeriodFilter } from '../../hooks/usePeriodFilter';
 import { atRiskProjects, projectHealth } from '../../utils/dashboardMetrics';
 import { useCooperationDocuments } from '../../hooks/useCooperationDocuments';
 import { buildRoleDocumentInbox } from '../../lib/cooperationWorkflow';
 
 export const PmDashboard: React.FC = () => {
   const { projects: allProjects } = useData();
-  const { years, year, setYear, projects } = useYearFilter(allProjects);
+  const { years, months, period, setYear, setMonthRange, projects } = usePeriodFilter(allProjects);
   const { documents } = useCooperationDocuments();
   const needsValidation = buildRoleDocumentInbox(documents, 'project_manager').length;
   return (
@@ -25,8 +25,10 @@ export const PmDashboard: React.FC = () => {
         </div>
         <DashboardToolbar
           years={years}
-          year={year}
+          months={months}
+          period={period}
           onYearChange={setYear}
+          onMonthRangeChange={setMonthRange}
           projects={projects}
           scopeLabel="Portfolio Project Manager"
         />
@@ -41,7 +43,7 @@ export const PmDashboard: React.FC = () => {
         <ActionInbox role="project_manager" />
         <AtRiskList projects={projects} />
       </div>
-      <ProjectPortfolio projects={projects} year={year} />
+      <ProjectPortfolio projects={projects} period={period} />
     </div>
   );
 };

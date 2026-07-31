@@ -68,8 +68,7 @@ export async function generatePortfolioPPTX(
   // 3. The audit trail
   addPortfolioMethodologySlide(pptx, m);
 
-  const period = m.year === null ? 'Semua-Tahun' : String(m.year);
-  const fileName = `Laporan_Portfolio_${safeFileName(m.scopeLabel, 'Portfolio')}_${period}_${isoDay(m.generatedAt)}.pptx`;
+  const fileName = `Laporan_Portfolio_${safeFileName(m.scopeLabel, 'Portfolio')}_${m.periodSlug}_${isoDay(m.generatedAt)}.pptx`;
   onProgress?.('Menulis file…');
   await pptx.writeFile({ fileName, compression: true });
   return fileName;

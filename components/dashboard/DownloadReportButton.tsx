@@ -1,6 +1,7 @@
 import React, { useCallback, useRef, useState } from 'react';
 import { Download, Loader2 } from 'lucide-react';
 import type { ProjectData } from '../../types';
+import { ALL_PERIODS, type PeriodFilter } from '../../utils/periodFilter';
 
 type Phase = { kind: 'idle' } | { kind: 'busy'; message: string } | { kind: 'error'; message: string };
 
@@ -12,9 +13,9 @@ type Phase = { kind: 'idle' } | { kind: 'busy'; message: string } | { kind: 'err
  */
 export const DownloadReportButton: React.FC<{
   project: ProjectData;
-  /** Dashboard year filter, so the deck matches what the drawer shows. */
-  year?: number | null;
-}> = ({ project, year = null }) => {
+  /** Dashboard period filter, so the deck matches what the drawer shows. */
+  period?: PeriodFilter;
+}> = ({ project, period = ALL_PERIODS }) => {
   const [phase, setPhase] = useState<Phase>({ kind: 'idle' });
   // Guards against a second click while the first generation is still running:
   // state alone lags a rapid double-click.
@@ -32,7 +33,7 @@ export const DownloadReportButton: React.FC<{
       ]);
 
       const onProgress = (message: string) => setPhase({ kind: 'busy', message });
-      const model = await buildProjectReportModel(project, onProgress, year);
+      const model = await buildProjectReportModel(project, onProgress, period);
       await generateProjectPPTX(model, onProgress);
       setPhase({ kind: 'idle' });
     } catch (error) {
@@ -44,7 +45,7 @@ export const DownloadReportButton: React.FC<{
     } finally {
       running.current = false;
     }
-  }, [project, year]);
+  }, [project, period]);
 
   const busy = phase.kind === 'busy';
 

@@ -4,12 +4,13 @@ import { latestPlanned, latestProgress, projectVariance, projectHealth } from '.
 import { Card, StatusBadge } from '../ui';
 import { HEALTH_BADGE } from './projectHealth';
 import { ProjectDetailDrawer } from './ProjectDetailDrawer';
+import { ALL_PERIODS, type PeriodFilter } from '../../utils/periodFilter';
 
 export const ProjectPortfolio: React.FC<{
   projects: ProjectData[];
-  /** Dashboard year filter, passed through to the per-project report. */
-  year?: number | null;
-}> = ({ projects, year = null }) => {
+  /** Dashboard period filter, passed through to the per-project report. */
+  period?: PeriodFilter;
+}> = ({ projects, period = ALL_PERIODS }) => {
   const [query, setQuery] = useState('');
   const [selectedId, setSelectedId] = useState<string | null>(null);
 
@@ -83,7 +84,7 @@ export const ProjectPortfolio: React.FC<{
       )}
 
       {selected && (
-        <ProjectDetailDrawer project={selected} year={year} onClose={() => setSelectedId(null)} />
+        <ProjectDetailDrawer project={selected} period={period} onClose={() => setSelectedId(null)} />
       )}
     </Card>
   );

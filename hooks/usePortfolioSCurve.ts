@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import type { PortfolioSeriesPoint } from '../types';
 import { fetchPortfolioSCurve } from '../lib/supabase';
+import { ALL_PERIODS, type PeriodFilter } from '../utils/periodFilter';
 
 interface State {
   data: PortfolioSeriesPoint[];
@@ -28,18 +29,18 @@ const cache = new Map<string, Entry>();
 const isEmptyScope = (projectIds?: string[]): boolean =>
   Array.isArray(projectIds) && projectIds.length === 0;
 
-function keyFor(projectIds?: string[], year?: number | null): string {
+function keyFor(projectIds: string[] | undefined, period: PeriodFilter): string {
   const scope = !projectIds ? 'ALL' : projectIds.length === 0 ? 'NONE' : [...projectIds].sort().join(',');
-  return `${year ?? 'ALL'}|${scope}`;
+  return `${period.year ?? 'ALL'}:${period.fromMonth ?? '-'}:${period.toMonth ?? '-'}|${scope}`;
 }
 
 function isFresh(entry: Entry | undefined): entry is Entry {
   return !!entry && Date.now() - entry.timestamp < CACHE_TTL_MS;
 }
 
-function getCachedOrFetch(projectIds?: string[], year?: number | null): Promise<PortfolioSeriesPoint[]> {
+function getCachedOrFetch(projectIds: string[] | undefined, period: PeriodFilter): Promise<PortfolioSeriesPoint[]> {
   if (isEmptyScope(projectIds)) return Promise.resolve([]);
-  const key = keyFor(projectIds, year);
+  const key = keyFor(projectIds, period);
   const entry = cache.get(key);
 
   if (isFresh(entry) && !entry.inflight) {
@@ -49,7 +50,7 @@ function getCachedOrFetch(projectIds?: string[], year?: number | null): Promise<
     return entry.inflight;
   }
 
-  const inflight = fetchPortfolioSCurve('monthly', projectIds, year)
+  const inflight = fetchPortfolioSCurve('monthly', projectIds, period)
     .then((data) => {
       cache.set(key, { data, timestamp: Date.now(), inflight: null });
       return data;
@@ -68,8 +69,11 @@ function getCachedOrFetch(projectIds?: string[], year?: number | null): Promise<
   return inflight;
 }
 
-export function usePortfolioSCurve(projectIds?: string[], year?: number | null): State {
-  const key = keyFor(projectIds, year);
+export function usePortfolioSCurve(
+  projectIds?: string[],
+  period: PeriodFilter = ALL_PERIODS,
+): State {
+  const key = keyFor(projectIds, period);
   const [state, setState] = useState<State>(() => {
     if (isEmptyScope(projectIds)) return { data: [], loading: false, error: null };
     const entry = cache.get(key);
@@ -94,7 +98,7 @@ export function usePortfolioSCurve(projectIds?: string[], year?: number | null):
     }
 
     setState((prev) => (prev.loading ? prev : { ...prev, loading: true }));
-    getCachedOrFetch(projectIds, year)
+    getCachedOrFetch(projectIds, period)
       .then((data) => { if (alive) setState({ data, loading: false, error: null }); })
       .catch((e) => {
         if (alive) setState({ data: [], loading: false, error: String(e?.message ?? e) });

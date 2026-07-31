@@ -1,11 +1,11 @@
 /**
  * Builds the data model for a portfolio report — the deck behind the dashboard's
- * "Unduh Laporan" button, covering exactly the projects the year filter leaves
- * on screen.
+ * "Unduh Laporan" button, covering exactly the projects the period filter
+ * leaves on screen.
  *
  * This module is pure: no pptxgenjs, and no I/O either — the fetching lives in
  * `buildPortfolioReport.ts`, so the analytics can be exercised against fixtures
- * in a plain Node process (see scripts/test-year-filter.ts).
+ * in a plain Node process (see scripts/test-period-filter.ts).
  */
 import type { PortfolioSeriesPoint, Project, ProjectData } from '../../types';
 import {
@@ -19,7 +19,7 @@ import {
   type ProjectHealth,
 } from '../../utils/dashboardMetrics';
 import { HEALTH_BADGE } from '../../components/dashboard/projectHealth';
-import { yearLabel } from '../../utils/yearFilter';
+import { periodLabel, periodPhrase, periodSlug, type PeriodFilter } from '../../utils/periodFilter';
 import { fmtPct, fmtSignedPct } from './format';
 import type { SemanticTone } from './reportTheme';
 import type { CurvePoint, Recommendation } from './projectReportModel';
@@ -62,9 +62,13 @@ export interface PortfolioReportModel {
 
   /** Names the scope, e.g. "Proyek Saya" or "Portfolio Lingkungan". */
   scopeLabel: string;
-  year: number | null;
-  /** "Tahun 2025" / "Semua Tahun". */
+  period: PeriodFilter;
+  /** "Semua Tahun" / "Tahun 2026" / "Jan – Jul 2026". */
   periodLabel: string;
+  /** The same, as it reads mid-sentence: "tahun 2026" / "Jan – Jul 2026". */
+  periodPhrase: string;
+  /** Filename-safe: "2026" / "Jan-Jul-2026" / "Semua-Tahun". */
+  periodSlug: string;
 
   /** Every project in scope, sorted worst variance first. */
   rows: PortfolioProjectRow[];
@@ -88,8 +92,8 @@ export interface PortfolioReportModel {
    * The last period that actually carries a realisation reading, with the plan
    * at that same period. `null` when nothing has been realised.
    *
-   * NOT the last element of `curve`: the baseline runs to the end of the year
-   * while realisation stops at the last reported month, so the final point
+   * NOT the last element of `curve`: the baseline runs to the end of the
+   * period while realisation stops at the last reported month, so the final point
    * normally has `actual: null` and would read as "no realisation at all".
    */
   curveLast: { label: string; plan: number | null; actual: number; variance: number | null } | null;
@@ -130,16 +134,16 @@ const mean = (xs: number[]): number => (xs.length ? round1(xs.reduce((a, b) => a
 // =====================================================
 
 export interface PortfolioReportInput {
-  /** Already filtered and clipped by `filterProjectsByYear`. */
+  /** Already filtered and clipped by `filterProjectsByPeriod`. */
   projects: ProjectData[];
-  year: number | null;
+  period: PeriodFilter;
   scopeLabel: string;
 }
 
 /** Fetched rows in, finished model out. */
 export function assemblePortfolioModel(
   projects: ProjectData[],
-  year: number | null,
+  period: PeriodFilter,
   scopeLabel: string,
   meta: Project[],
   curveRows: PortfolioSeriesPoint[],
@@ -252,8 +256,10 @@ export function assemblePortfolioModel(
   const model: PortfolioReportModel = {
     generatedAt: now,
     scopeLabel,
-    year,
-    periodLabel: yearLabel(year),
+    period,
+    periodLabel: periodLabel(period),
+    periodPhrase: periodPhrase(period),
+    periodSlug: periodSlug(period),
     rows,
     total: rows.length,
     healthCounts,
@@ -304,7 +310,7 @@ function derivePortfolioFindings(m: PortfolioReportModel): string[] {
   const out: string[] = [];
 
   out.push(
-    `${m.total} proyek dalam lingkup ${m.periodLabel.toLowerCase()}: rata-rata realisasi ${fmtPct(m.avgActual)} terhadap rencana ${fmtPct(m.avgPlanned)}, varians ${fmtSignedPct(m.avgVariance)}.`,
+    `${m.total} proyek dalam lingkup ${m.periodPhrase}: rata-rata realisasi ${fmtPct(m.avgActual)} terhadap rencana ${fmtPct(m.avgPlanned)}, varians ${fmtSignedPct(m.avgVariance)}.`,
   );
 
   out.push(

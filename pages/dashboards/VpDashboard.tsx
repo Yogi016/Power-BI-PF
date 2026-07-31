@@ -6,7 +6,7 @@ import { ActionInbox } from '../../components/dashboard/ActionInbox';
 import { SCurvePanel } from '../../components/dashboard/SCurvePanel';
 import { StatusDonut } from '../../components/dashboard/StatusDonut';
 import { DashboardToolbar } from '../../components/dashboard/DashboardToolbar';
-import { useYearFilter } from '../../hooks/useYearFilter';
+import { usePeriodFilter } from '../../hooks/usePeriodFilter';
 import { atRiskProjects, projectHealth } from '../../utils/dashboardMetrics';
 import { ProjectPortfolio } from '../../components/dashboard/ProjectPortfolio';
 import { useCooperationDocuments } from '../../hooks/useCooperationDocuments';
@@ -14,7 +14,7 @@ import { buildRoleDocumentInbox } from '../../lib/cooperationWorkflow';
 
 export const VpDashboard: React.FC = () => {
   const { projects: allProjects } = useData();
-  const { years, year, setYear, projects } = useYearFilter(allProjects);
+  const { years, months, period, setYear, setMonthRange, projects } = usePeriodFilter(allProjects);
   const { documents } = useCooperationDocuments();
   const awaitingApproval = buildRoleDocumentInbox(documents, 'vp_lingkungan').length;
   return (
@@ -26,8 +26,10 @@ export const VpDashboard: React.FC = () => {
         </div>
         <DashboardToolbar
           years={years}
-          year={year}
+          months={months}
+          period={period}
           onYearChange={setYear}
+          onMonthRangeChange={setMonthRange}
           projects={projects}
           scopeLabel="Portfolio Lingkungan"
         />
@@ -48,8 +50,8 @@ export const VpDashboard: React.FC = () => {
       </div>
       {/* Scoped to the filtered set so the chart matches the table below it —
           previously this aggregated every project regardless of the view. */}
-      <SCurvePanel projectIds={projects.map((p) => p.id)} year={year} title="Kurva-S portfolio" />
-      <ProjectPortfolio projects={projects} year={year} />
+      <SCurvePanel projectIds={projects.map((p) => p.id)} period={period} title="Kurva-S portfolio" />
+      <ProjectPortfolio projects={projects} period={period} />
     </div>
   );
 };

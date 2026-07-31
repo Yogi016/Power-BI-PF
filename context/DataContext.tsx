@@ -178,6 +178,9 @@ export const DataProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
             week: r.period_label,
             weekIndex: (Number(r.year) || 0) * 1000 + (Number(r.period_index) || 0),
             year: Number(r.year) || 0,
+            // These rows are period_type = 'monthly', so period_index IS the
+            // calendar month (1-12) — see ManageDataNew's `period.monthIndex`.
+            month: Number(r.period_index) || undefined,
             baseline: Number(r.cumulative_baseline) || 0,
             actual: 0,
           });
@@ -191,6 +194,9 @@ export const DataProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
             week: r.period_label,
             weekIndex: (Number(r.year) || 0) * 1000 + (Number(r.period_index) || 0),
             year: Number(r.year) || 0,
+            // These rows are period_type = 'monthly', so period_index IS the
+            // calendar month (1-12) — see ManageDataNew's `period.monthIndex`.
+            month: Number(r.period_index) || undefined,
             baseline: 0,
             actual: Number(r.cumulative_actual) || 0,
           });

@@ -280,8 +280,13 @@ export async function fetchSCurveData(
 export async function fetchPortfolioSCurve(
   periodType: 'weekly' | 'monthly' = 'monthly',
   projectIds?: string[],
-  /** Restrict the series to one calendar year; `null`/omitted = every year. */
-  year?: number | null
+  /**
+   * Restrict the series to a year and, for monthly data, a range of months
+   * within it. Omitted/null bounds mean "no restriction". The month bounds are
+   * only applied to `periodType = 'monthly'`, where `period_index` IS the
+   * calendar month; on weekly rows it is a week counter and would be nonsense.
+   */
+  period?: { year?: number | null; fromMonth?: number | null; toMonth?: number | null } | null
 ): Promise<PortfolioSeriesPoint[]> {
   if (!supabase) return [];
 
@@ -318,9 +323,19 @@ export async function fetchPortfolioSCurve(
       .select('project_id, period_label, period_index, year, cumulative_actual')
       .eq('period_type', periodType)
       .in('project_id', ids);
-    if (year != null) {
-      baselineQuery = baselineQuery.eq('year', year);
-      actualQuery = actualQuery.eq('year', year);
+    if (period?.year != null) {
+      baselineQuery = baselineQuery.eq('year', period.year);
+      actualQuery = actualQuery.eq('year', period.year);
+    }
+    if (periodType === 'monthly') {
+      if (period?.fromMonth != null) {
+        baselineQuery = baselineQuery.gte('period_index', period.fromMonth);
+        actualQuery = actualQuery.gte('period_index', period.fromMonth);
+      }
+      if (period?.toMonth != null) {
+        baselineQuery = baselineQuery.lte('period_index', period.toMonth);
+        actualQuery = actualQuery.lte('period_index', period.toMonth);
+      }
     }
 
     const [baselineRes, actualRes] = await Promise.all([baselineQuery, actualQuery]);

@@ -7,6 +7,7 @@ import { SCurveChart } from '../SCurveChart';
 import { StatusBadge } from '../ui';
 import { HEALTH_BADGE, ACTIVITY_BADGE } from './projectHealth';
 import { DownloadReportButton } from './DownloadReportButton';
+import { ALL_PERIODS, type PeriodFilter } from '../../utils/periodFilter';
 
 const Stat: React.FC<{ label: string; value: string }> = ({ label, value }) => (
   <div>
@@ -18,9 +19,9 @@ const Stat: React.FC<{ label: string; value: string }> = ({ label, value }) => (
 export const ProjectDetailDrawer: React.FC<{
   project: ProjectData;
   onClose: () => void;
-  /** Dashboard year filter; `project` is already clipped to it. */
-  year?: number | null;
-}> = ({ project, onClose, year = null }) => {
+  /** Dashboard period filter; `project` is already clipped to it. */
+  period?: PeriodFilter;
+}> = ({ project, onClose, period = ALL_PERIODS }) => {
   const { activities, loading, error } = useProjectDetail(project.id);
   const health = HEALTH_BADGE[projectHealth(project)];
   const series = portfolioSeries([project]);
@@ -44,7 +45,7 @@ export const ProjectDetailDrawer: React.FC<{
             <div className="mt-2"><StatusBadge status={health.status} label={health.label} /></div>
           </div>
           <div className="flex items-start gap-2">
-            <DownloadReportButton project={project} year={year} />
+            <DownloadReportButton project={project} period={period} />
             <button
               onClick={onClose}
               className="rounded-lg p-1.5 text-slate-500 transition hover:bg-slate-100 active:scale-[0.98] focus-visible:ring-2 focus-visible:ring-[#0071e3]"

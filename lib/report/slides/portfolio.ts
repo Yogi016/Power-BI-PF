@@ -1,5 +1,5 @@
 /**
- * Slides for the portfolio deck — the report behind the dashboard's year
+ * Slides for the portfolio deck — the report behind the dashboard's period
  * filter. Same chrome, grid, and palette as the single-project deck; only the
  * unit of analysis changes, from one project to the filtered set.
  *
@@ -83,7 +83,7 @@ export function addPortfolioSummarySlide(pptx: PptxGenJS, m: PortfolioReportMode
     takeaway:
       m.total === 0
         ? 'Tidak ada proyek dengan data Kurva-S pada filter yang dipilih.'
-        : `Lingkup: ${m.scopeLabel}, ${m.periodLabel.toLowerCase()}, ${m.total} proyek.` +
+        : `Lingkup: ${m.scopeLabel}, ${m.periodPhrase}, ${m.total} proyek.` +
           (m.budgetAtRisk ? ` Anggaran pada proyek berisiko ${formatBudgetJuta(m.budgetAtRisk)}.` : ''),
     tone: m.tone,
     source: `Rata-rata sederhana lintas proyek; agregasi berbobot anggaran ada pada slide Kurva-S`,
@@ -217,7 +217,7 @@ export function addPortfolioCurveSlide(pptx: PptxGenJS, m: PortfolioReportModel)
     tone: m.tone,
     source:
       m.curveSource === 'supabase'
-        ? `s_curve_baseline & s_curve_actual (bulanan, ${m.periodLabel.toLowerCase()}) — sama dengan grafik dashboard`
+        ? `s_curve_baseline & s_curve_actual (bulanan, ${m.periodPhrase}) — sama dengan grafik dashboard`
         : 'Rata-rata Kurva-S proyek dalam lingkup (data lokal)',
   });
 
@@ -482,7 +482,7 @@ export function addPortfolioTableSlides(pptx: PptxGenJS, m: PortfolioReportModel
   addPaginatedTable(pptx, {
     frame: {
       kicker: 'Daftar Proyek',
-      title: `${m.total} proyek dalam lingkup ${m.periodLabel.toLowerCase()}`,
+      title: `${m.total} proyek dalam lingkup ${m.periodPhrase}`,
       takeaway: `Diurutkan dari status paling kritis (berisiko → tertinggal → belum mulai → on-track). Rata-rata portfolio: rencana ${fmtPct(m.avgPlanned)}, realisasi ${fmtPct(m.avgActual)}.`,
       tone: m.tone,
       source: 'Tabel projects + s_curve_baseline & s_curve_actual',
@@ -568,9 +568,9 @@ export function addPortfolioMethodologySlide(pptx: PptxGenJS, m: PortfolioReport
 
   const provenance: [string, string][] = [
     ['Lingkup', `${m.scopeLabel} — ${m.total} proyek. Sama persis dengan daftar yang tampil di dashboard saat laporan diunduh.`],
-    ['Filter tahun', m.year === null
+    ['Periode', m.period.year === null
       ? 'Tidak ada filter: seluruh titik Kurva-S proyek diperhitungkan.'
-      : `Seri dipotong pada tahun ${m.year}. Karena nilai bersifat kumulatif, titik terakhir berarti "progres kumulatif per akhir ${m.year}".`],
+      : `Seri dipotong pada ${m.periodPhrase}. Karena nilai bersifat kumulatif, titik terakhir berarti "progres kumulatif per akhir periode ini".`],
     ['Sumber Kurva-S', m.curveSource === 'supabase'
       ? 'Agregasi berbobot anggaran per periode dari s_curve_baseline & s_curve_actual.'
       : 'Rata-rata sederhana lintas proyek karena data agregat server tidak tersedia.'],

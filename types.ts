@@ -39,6 +39,11 @@ export interface WeeklyData {
   week: string; // Format: "Juni-1", "Juni-2", etc.
   weekIndex: number; // 0-39 untuk 40 minggu
   year: number; // Tahun dari minggu tersebut
+  // Bulan kalender 1-12, untuk filter rentang bulan pada dashboard.
+  // Ditulis eksplisit karena sumbernya berbeda: baris Supabase bulanan
+  // menyimpannya di `period_index`, sedangkan CSV menyembunyikannya di
+  // `weekIndex`. Opsional agar baris lama tanpa bulan tetap terbaca.
+  month?: number;
   baseline: number; // Baseline Scurve (%)
   actual: number; // Kumulatif Realisasi (%)
   weeklyBaseline?: number; // Beban Tiap Minggu Baseline
