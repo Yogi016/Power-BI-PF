@@ -5,18 +5,30 @@ import { StatTile } from '../../components/ui';
 import { ActionInbox } from '../../components/dashboard/ActionInbox';
 import { SCurvePanel } from '../../components/dashboard/SCurvePanel';
 import { ProjectPortfolio } from '../../components/dashboard/ProjectPortfolio';
+import { DashboardToolbar } from '../../components/dashboard/DashboardToolbar';
+import { useYearFilter } from '../../hooks/useYearFilter';
 import { atRiskProjects, projectHealth, latestProgress } from '../../utils/dashboardMetrics';
 
 export const StaffDashboard: React.FC = () => {
-  const { projects } = useData();
+  const { projects: allProjects } = useData();
+  const { years, year, setYear, projects } = useYearFilter(allProjects);
   const avgProgress = projects.length
     ? Math.round(projects.reduce((sum, p) => sum + latestProgress(p), 0) / projects.length)
     : 0;
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-semibold tracking-tight text-slate-900">Dashboard Staff Officer</h1>
-        <p className="text-sm text-slate-500">Draft, upload versi, dan kelengkapan metadata.</p>
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+        <div>
+          <h1 className="text-2xl font-semibold tracking-tight text-slate-900">Dashboard Staff Officer</h1>
+          <p className="text-sm text-slate-500">Draft, upload versi, dan kelengkapan metadata.</p>
+        </div>
+        <DashboardToolbar
+          years={years}
+          year={year}
+          onYearChange={setYear}
+          projects={projects}
+          scopeLabel="Proyek Saya"
+        />
       </div>
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <StatTile label="Proyek saya" value={projects.length} icon={<FolderKanban size={20} />} />
@@ -26,9 +38,9 @@ export const StaffDashboard: React.FC = () => {
       </div>
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         <ActionInbox role="staff_officer" />
-        <SCurvePanel projectIds={projects.map((p) => p.id)} title="Progres proyek saya" />
+        <SCurvePanel projectIds={projects.map((p) => p.id)} year={year} title="Progres proyek saya" />
       </div>
-      <ProjectPortfolio projects={projects} />
+      <ProjectPortfolio projects={projects} year={year} />
     </div>
   );
 };

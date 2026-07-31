@@ -3,7 +3,14 @@ import { join } from 'node:path';
 
 const ASSETS_DIR = join(process.cwd(), 'dist', 'assets');
 const MAX_APP_CHUNK_BYTES = 1_500_000;
-const MAX_TOTAL_JS_BYTES = 4_900_000;
+// Raised from 4_900_000 when the PPTX report generator landed. pptxgenjs and its
+// bundled jszip add ~364 kB, but they live in `vendor-pptx`, which is reachable
+// only from the lazily-imported generateProjectPPTX chunk — index.html still
+// preloads just vendor-react, vendor-supabase, and vendor-icons, so the initial
+// critical path is unchanged. This ceiling measures total shipped JS, not
+// first-paint cost; keep it tight enough that a new *eager* dependency still
+// trips it.
+const MAX_TOTAL_JS_BYTES = 5_400_000;
 
 function formatKb(bytes) {
   return `${(bytes / 1024).toFixed(1)} kB`;

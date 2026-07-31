@@ -133,6 +133,11 @@ export default defineConfig(({ mode }) => {
             ) {
               return 'vendor-pdf';
             }
+            // Group the PPTX report generator. Only loaded when someone clicks
+            // "Unduh Laporan", so it must never merge into a page chunk.
+            if (id.includes('node_modules/pptxgenjs') || id.includes('node_modules/jszip')) {
+              return 'vendor-pptx';
+            }
             // Group calendar libraries
             if (
               id.includes('node_modules/react-big-calendar') ||

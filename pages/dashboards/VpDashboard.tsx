@@ -5,20 +5,32 @@ import { StatTile } from '../../components/ui';
 import { ActionInbox } from '../../components/dashboard/ActionInbox';
 import { SCurvePanel } from '../../components/dashboard/SCurvePanel';
 import { StatusDonut } from '../../components/dashboard/StatusDonut';
+import { DashboardToolbar } from '../../components/dashboard/DashboardToolbar';
+import { useYearFilter } from '../../hooks/useYearFilter';
 import { atRiskProjects, projectHealth } from '../../utils/dashboardMetrics';
 import { ProjectPortfolio } from '../../components/dashboard/ProjectPortfolio';
 import { useCooperationDocuments } from '../../hooks/useCooperationDocuments';
 import { buildRoleDocumentInbox } from '../../lib/cooperationWorkflow';
 
 export const VpDashboard: React.FC = () => {
-  const { projects } = useData();
+  const { projects: allProjects } = useData();
+  const { years, year, setYear, projects } = useYearFilter(allProjects);
   const { documents } = useCooperationDocuments();
   const awaitingApproval = buildRoleDocumentInbox(documents, 'vp_lingkungan').length;
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-semibold tracking-tight text-slate-900">Dashboard VP Lingkungan</h1>
-        <p className="text-sm text-slate-500">Executive approval dan pemantauan risiko lintas portfolio.</p>
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+        <div>
+          <h1 className="text-2xl font-semibold tracking-tight text-slate-900">Dashboard VP Lingkungan</h1>
+          <p className="text-sm text-slate-500">Executive approval dan pemantauan risiko lintas portfolio.</p>
+        </div>
+        <DashboardToolbar
+          years={years}
+          year={year}
+          onYearChange={setYear}
+          projects={projects}
+          scopeLabel="Portfolio Lingkungan"
+        />
       </div>
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <StatTile label="Total proyek" value={projects.length} icon={<Briefcase size={20} />} />
@@ -34,8 +46,10 @@ export const VpDashboard: React.FC = () => {
         <ActionInbox role="vp_lingkungan" />
         <StatusDonut projects={projects} />
       </div>
-      <SCurvePanel title="Kurva-S portfolio" />
-      <ProjectPortfolio projects={projects} />
+      {/* Scoped to the filtered set so the chart matches the table below it —
+          previously this aggregated every project regardless of the view. */}
+      <SCurvePanel projectIds={projects.map((p) => p.id)} year={year} title="Kurva-S portfolio" />
+      <ProjectPortfolio projects={projects} year={year} />
     </div>
   );
 };

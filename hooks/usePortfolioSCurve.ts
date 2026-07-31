@@ -20,17 +20,26 @@ interface Entry {
 const CACHE_TTL_MS = 30_000; // 30 seconds
 const cache = new Map<string, Entry>();
 
-function keyFor(projectIds?: string[]): string {
-  if (!projectIds || projectIds.length === 0) return 'ALL';
-  return [...projectIds].sort().join(',');
+/**
+ * An explicitly empty `projectIds` means "no projects in scope" — for example
+ * when the dashboard's year filter matches nothing. It must NOT degrade to the
+ * whole portfolio, which is what `fetchPortfolioSCurve` does with an empty list.
+ */
+const isEmptyScope = (projectIds?: string[]): boolean =>
+  Array.isArray(projectIds) && projectIds.length === 0;
+
+function keyFor(projectIds?: string[], year?: number | null): string {
+  const scope = !projectIds ? 'ALL' : projectIds.length === 0 ? 'NONE' : [...projectIds].sort().join(',');
+  return `${year ?? 'ALL'}|${scope}`;
 }
 
 function isFresh(entry: Entry | undefined): entry is Entry {
   return !!entry && Date.now() - entry.timestamp < CACHE_TTL_MS;
 }
 
-function getCachedOrFetch(projectIds?: string[]): Promise<PortfolioSeriesPoint[]> {
-  const key = keyFor(projectIds);
+function getCachedOrFetch(projectIds?: string[], year?: number | null): Promise<PortfolioSeriesPoint[]> {
+  if (isEmptyScope(projectIds)) return Promise.resolve([]);
+  const key = keyFor(projectIds, year);
   const entry = cache.get(key);
 
   if (isFresh(entry) && !entry.inflight) {
@@ -40,7 +49,7 @@ function getCachedOrFetch(projectIds?: string[]): Promise<PortfolioSeriesPoint[]
     return entry.inflight;
   }
 
-  const inflight = fetchPortfolioSCurve('monthly', projectIds)
+  const inflight = fetchPortfolioSCurve('monthly', projectIds, year)
     .then((data) => {
       cache.set(key, { data, timestamp: Date.now(), inflight: null });
       return data;
@@ -59,9 +68,10 @@ function getCachedOrFetch(projectIds?: string[]): Promise<PortfolioSeriesPoint[]
   return inflight;
 }
 
-export function usePortfolioSCurve(projectIds?: string[]): State {
-  const key = keyFor(projectIds);
+export function usePortfolioSCurve(projectIds?: string[], year?: number | null): State {
+  const key = keyFor(projectIds, year);
   const [state, setState] = useState<State>(() => {
+    if (isEmptyScope(projectIds)) return { data: [], loading: false, error: null };
     const entry = cache.get(key);
     if (isFresh(entry)) {
       return { data: entry.data, loading: false, error: null };
@@ -71,15 +81,20 @@ export function usePortfolioSCurve(projectIds?: string[]): State {
 
   useEffect(() => {
     let alive = true;
-    const entry = cache.get(key);
 
+    if (isEmptyScope(projectIds)) {
+      setState({ data: [], loading: false, error: null });
+      return;
+    }
+
+    const entry = cache.get(key);
     if (isFresh(entry) && !entry.inflight) {
       setState({ data: entry.data, loading: false, error: null });
       return;
     }
 
     setState((prev) => (prev.loading ? prev : { ...prev, loading: true }));
-    getCachedOrFetch(projectIds)
+    getCachedOrFetch(projectIds, year)
       .then((data) => { if (alive) setState({ data, loading: false, error: null }); })
       .catch((e) => {
         if (alive) setState({ data: [], loading: false, error: String(e?.message ?? e) });

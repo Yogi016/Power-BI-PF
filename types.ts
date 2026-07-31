@@ -471,6 +471,20 @@ export interface ProjectActivityRow {
   status: ActivityStatus;
 }
 
+// Wider activity row used only by the PPTX report generator: adds the dates the
+// Gantt slide needs and the evidence URLs the appendix renders.
+export interface ReportActivityRow {
+  id: string;
+  code: string | null;
+  activityName: string;
+  pic: string | null;
+  weight: number; // percentage 0-100
+  status: ActivityStatus;
+  startDate: string | null;
+  endDate: string | null;
+  evidence: string[];
+}
+
 export type HelpRequestStatus = 'open' | 'in_progress' | 'done';
 
 export interface HelpRequestSummary {

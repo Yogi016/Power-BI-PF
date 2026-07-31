@@ -6,6 +6,7 @@ import { useProjectDetail } from '../../hooks/useProjectDetail';
 import { SCurveChart } from '../SCurveChart';
 import { StatusBadge } from '../ui';
 import { HEALTH_BADGE, ACTIVITY_BADGE } from './projectHealth';
+import { DownloadReportButton } from './DownloadReportButton';
 
 const Stat: React.FC<{ label: string; value: string }> = ({ label, value }) => (
   <div>
@@ -14,7 +15,12 @@ const Stat: React.FC<{ label: string; value: string }> = ({ label, value }) => (
   </div>
 );
 
-export const ProjectDetailDrawer: React.FC<{ project: ProjectData; onClose: () => void }> = ({ project, onClose }) => {
+export const ProjectDetailDrawer: React.FC<{
+  project: ProjectData;
+  onClose: () => void;
+  /** Dashboard year filter; `project` is already clipped to it. */
+  year?: number | null;
+}> = ({ project, onClose, year = null }) => {
   const { activities, loading, error } = useProjectDetail(project.id);
   const health = HEALTH_BADGE[projectHealth(project)];
   const series = portfolioSeries([project]);
@@ -37,13 +43,16 @@ export const ProjectDetailDrawer: React.FC<{ project: ProjectData; onClose: () =
             <p className="text-sm text-slate-500">PIC: {project.pic}</p>
             <div className="mt-2"><StatusBadge status={health.status} label={health.label} /></div>
           </div>
-          <button
-            onClick={onClose}
-            className="rounded-lg p-1.5 text-slate-500 transition hover:bg-slate-100 active:scale-[0.98] focus-visible:ring-2 focus-visible:ring-[#0071e3]"
-            aria-label="Tutup"
-          >
-            <X size={20} />
-          </button>
+          <div className="flex items-start gap-2">
+            <DownloadReportButton project={project} year={year} />
+            <button
+              onClick={onClose}
+              className="rounded-lg p-1.5 text-slate-500 transition hover:bg-slate-100 active:scale-[0.98] focus-visible:ring-2 focus-visible:ring-[#0071e3]"
+              aria-label="Tutup"
+            >
+              <X size={20} />
+            </button>
+          </div>
         </div>
 
         <div className="space-y-6 p-4 sm:p-6">

@@ -19,6 +19,8 @@ import {
   CreateCooperationDocumentInput,
   PortfolioSeriesPoint,
   ProjectActivityRow,
+  ReportActivityRow,
+  ActivityStatus,
   UserRole,
   HelpRequestStatus,
   HelpRequestSummary,
@@ -277,7 +279,9 @@ export async function fetchSCurveData(
  */
 export async function fetchPortfolioSCurve(
   periodType: 'weekly' | 'monthly' = 'monthly',
-  projectIds?: string[]
+  projectIds?: string[],
+  /** Restrict the series to one calendar year; `null`/omitted = every year. */
+  year?: number | null
 ): Promise<PortfolioSeriesPoint[]> {
   if (!supabase) return [];
 
@@ -304,18 +308,22 @@ export async function fetchPortfolioSCurve(
     });
 
     // 2. Bulk-fetch baseline + actual for those projects (one round-trip each).
-    const [baselineRes, actualRes] = await Promise.all([
-      supabase
-        .from('s_curve_baseline')
-        .select('project_id, period_label, period_index, year, cumulative_baseline')
-        .eq('period_type', periodType)
-        .in('project_id', ids),
-      supabase
-        .from('s_curve_actual')
-        .select('project_id, period_label, period_index, year, cumulative_actual')
-        .eq('period_type', periodType)
-        .in('project_id', ids),
-    ]);
+    let baselineQuery = supabase
+      .from('s_curve_baseline')
+      .select('project_id, period_label, period_index, year, cumulative_baseline')
+      .eq('period_type', periodType)
+      .in('project_id', ids);
+    let actualQuery = supabase
+      .from('s_curve_actual')
+      .select('project_id, period_label, period_index, year, cumulative_actual')
+      .eq('period_type', periodType)
+      .in('project_id', ids);
+    if (year != null) {
+      baselineQuery = baselineQuery.eq('year', year);
+      actualQuery = actualQuery.eq('year', year);
+    }
+
+    const [baselineRes, actualRes] = await Promise.all([baselineQuery, actualQuery]);
     if (baselineRes.error) throw baselineRes.error;
     if (actualRes.error) throw actualRes.error;
 
@@ -453,6 +461,74 @@ export async function fetchProjectActivities(projectId: string): Promise<Project
     console.error('Error fetching project activities:', error);
     throw error;
   }
+}
+
+/**
+ * Wide activity fetch for the PPTX report: adds the dates the Gantt slide needs
+ * and the evidence URLs the appendix renders, on top of what the drawer shows.
+ *
+ * `evidence` is not declared in supabase/schema.sql (it was added directly to
+ * the live database), so a deployment restored from that schema would 400 the
+ * whole query. We retry without the column instead of losing the report.
+ */
+export async function fetchProjectActivitiesForReport(projectId: string): Promise<ReportActivityRow[]> {
+  if (!supabase) return [];
+
+  const BASE_COLUMNS = 'id, code, activity_name, pic, weight, status, start_date, end_date';
+
+  const run = async (columns: string) => {
+    const { data, error } = await supabase!
+      .from('activities')
+      .select(columns)
+      .eq('project_id', projectId)
+      .order('code', { ascending: true })
+      .abortSignal(AbortSignal.timeout(15_000));
+    if (error) throw error;
+    return data || [];
+  };
+
+  let rows: any[];
+  try {
+    rows = await run(`${BASE_COLUMNS}, evidence`);
+  } catch (error) {
+    console.warn('Evidence column unavailable, retrying report fetch without it:', error);
+    rows = await run(BASE_COLUMNS);
+  }
+
+  return rows.map((a: any) => ({
+    id: a.id,
+    code: a.code ?? null,
+    activityName: a.activity_name ?? '',
+    pic: a.pic ?? null,
+    weight: Number(a.weight) || 0,
+    status: (a.status ?? 'not-started') as ActivityStatus,
+    startDate: a.start_date ?? null,
+    endDate: a.end_date ?? null,
+    evidence: parseEvidenceUrls(a.evidence),
+  }));
+}
+
+/**
+ * The `evidence` column is text in some rows and a JSON array in others.
+ * Normalise both into a URL list.
+ */
+function parseEvidenceUrls(raw: unknown): string[] {
+  if (!raw) return [];
+  if (Array.isArray(raw)) return raw.filter((u): u is string => typeof u === 'string' && u.length > 0);
+  if (typeof raw === 'string') {
+    const trimmed = raw.trim();
+    if (!trimmed) return [];
+    if (trimmed.startsWith('[')) {
+      try {
+        const parsed = JSON.parse(trimmed);
+        if (Array.isArray(parsed)) return parsed.filter((u) => typeof u === 'string' && u.length > 0);
+      } catch {
+        // fall through to delimiter parsing
+      }
+    }
+    return trimmed.split(/[\n,;]+/).map((s) => s.trim()).filter(Boolean);
+  }
+  return [];
 }
 
 /**

@@ -5,7 +5,11 @@ import { Card, StatusBadge } from '../ui';
 import { HEALTH_BADGE } from './projectHealth';
 import { ProjectDetailDrawer } from './ProjectDetailDrawer';
 
-export const ProjectPortfolio: React.FC<{ projects: ProjectData[] }> = ({ projects }) => {
+export const ProjectPortfolio: React.FC<{
+  projects: ProjectData[];
+  /** Dashboard year filter, passed through to the per-project report. */
+  year?: number | null;
+}> = ({ projects, year = null }) => {
   const [query, setQuery] = useState('');
   const [selectedId, setSelectedId] = useState<string | null>(null);
 
@@ -78,7 +82,9 @@ export const ProjectPortfolio: React.FC<{ projects: ProjectData[] }> = ({ projec
         </div>
       )}
 
-      {selected && <ProjectDetailDrawer project={selected} onClose={() => setSelectedId(null)} />}
+      {selected && (
+        <ProjectDetailDrawer project={selected} year={year} onClose={() => setSelectedId(null)} />
+      )}
     </Card>
   );
 };

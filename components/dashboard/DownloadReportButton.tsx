@@ -1,0 +1,71 @@
+import React, { useCallback, useRef, useState } from 'react';
+import { Download, Loader2 } from 'lucide-react';
+import type { ProjectData } from '../../types';
+
+type Phase = { kind: 'idle' } | { kind: 'busy'; message: string } | { kind: 'error'; message: string };
+
+/**
+ * Generates and downloads the project report deck.
+ *
+ * The report modules are pulled in dynamically so pptxgenjs (~1 MB) and the
+ * pdfjs evidence renderer stay off the dashboard's critical path.
+ */
+export const DownloadReportButton: React.FC<{
+  project: ProjectData;
+  /** Dashboard year filter, so the deck matches what the drawer shows. */
+  year?: number | null;
+}> = ({ project, year = null }) => {
+  const [phase, setPhase] = useState<Phase>({ kind: 'idle' });
+  // Guards against a second click while the first generation is still running:
+  // state alone lags a rapid double-click.
+  const running = useRef(false);
+
+  const handleClick = useCallback(async () => {
+    if (running.current) return;
+    running.current = true;
+    setPhase({ kind: 'busy', message: 'Menyiapkan…' });
+
+    try {
+      const [{ buildProjectReportModel }, { generateProjectPPTX }] = await Promise.all([
+        import('../../lib/report/projectReportModel'),
+        import('../../lib/report/generateProjectPPTX'),
+      ]);
+
+      const onProgress = (message: string) => setPhase({ kind: 'busy', message });
+      const model = await buildProjectReportModel(project, onProgress, year);
+      await generateProjectPPTX(model, onProgress);
+      setPhase({ kind: 'idle' });
+    } catch (error) {
+      console.error('Gagal membuat laporan PPTX:', error);
+      setPhase({
+        kind: 'error',
+        message: error instanceof Error ? error.message : 'Gagal membuat laporan',
+      });
+    } finally {
+      running.current = false;
+    }
+  }, [project, year]);
+
+  const busy = phase.kind === 'busy';
+
+  return (
+    <div className="flex flex-col items-end gap-1">
+      <button
+        onClick={handleClick}
+        disabled={busy}
+        className="inline-flex items-center justify-center gap-2 rounded-lg bg-[#0066cc] px-3 py-2 text-sm font-semibold text-white transition hover:bg-[#0055b3] active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0071e3] focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:bg-slate-200 disabled:text-slate-400"
+        title="Unduh laporan PowerPoint untuk proyek ini"
+      >
+        {busy ? <Loader2 size={16} className="animate-spin" /> : <Download size={16} />}
+        <span className="hidden sm:inline">{busy ? 'Menyusun…' : 'Unduh Laporan'}</span>
+      </button>
+
+      {busy && (
+        <p className="text-[11px] text-slate-500" aria-live="polite">{phase.message}</p>
+      )}
+      {phase.kind === 'error' && (
+        <p className="max-w-[14rem] text-right text-[11px] text-red-600" role="alert">{phase.message}</p>
+      )}
+    </div>
+  );
+};
