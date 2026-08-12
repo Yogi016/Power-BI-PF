@@ -34,7 +34,7 @@ export const LoginPage: React.FC = () => {
     return (
         <div className="min-h-screen flex bg-white">
             {/* ─── Left Panel: Information ─── */}
-            <div className="hidden lg:flex lg:w-[55%] relative overflow-hidden bg-gradient-to-br from-blue-700 via-blue-800 to-blue-900">
+            <div className="hidden lg:flex lg:w-[55%] relative overflow-hidden bg-gradient-to-br from-emerald-700 via-emerald-800 to-emerald-900">
                 {/* Background Pattern (SVG dots grid) */}
                 <div className="absolute inset-0 opacity-[0.07]">
                     <svg width="100%" height="100%">
@@ -55,7 +55,7 @@ export const LoginPage: React.FC = () => {
                 <div className="absolute bottom-40 right-32 w-20 h-20 border border-white/[0.06] rounded-xl rotate-12" />
 
                 {/* Gradient overlay at bottom */}
-                <div className="absolute bottom-0 left-0 right-0 h-40 bg-gradient-to-t from-blue-900/80 to-transparent" />
+                <div className="absolute bottom-0 left-0 right-0 h-40 bg-gradient-to-t from-emerald-900/80 to-transparent" />
 
                 {/* Content */}
                 <div className="relative z-10 flex flex-col justify-between p-10 xl:p-14 w-full">
@@ -67,16 +67,16 @@ export const LoginPage: React.FC = () => {
                     {/* Center — Hero */}
                     <div className="flex-1 flex flex-col justify-center max-w-lg">
                         <div className="mb-2">
-                            <span className="inline-block px-3 py-1 bg-white/10 backdrop-blur-sm text-blue-100 text-xs font-medium rounded-full border border-white/10">
+                            <span className="inline-block px-3 py-1 bg-white/10 backdrop-blur-sm text-emerald-100 text-xs font-medium rounded-full border border-white/10">
                                 Sistem Monitoring Proyek
                             </span>
                         </div>
                         <h1 className="text-3xl xl:text-4xl font-bold text-white leading-tight mb-4">
                             Project Monitoring
                             <br />
-                            <span className="text-blue-200">Fungsi Lingkungan</span>
+                            <span className="text-emerald-200">Fungsi Lingkungan</span>
                         </h1>
-                        <p className="text-blue-100/80 text-base leading-relaxed mb-8">
+                        <p className="text-emerald-100/80 text-base leading-relaxed mb-8">
                             Platform pemantauan progress proyek, manajemen data kegiatan, dan pelaporan mingguan Pertamina Foundation.
                         </p>
 
@@ -92,12 +92,12 @@ export const LoginPage: React.FC = () => {
                                     key={feature.title}
                                     className="flex items-start gap-3 p-3 rounded-xl bg-white/[0.06] backdrop-blur-sm border border-white/[0.08] hover:bg-white/[0.1] transition-colors"
                                 >
-                                    <div className="mt-0.5 p-1.5 rounded-lg bg-blue-500/30 text-blue-200 flex-shrink-0">
+                                    <div className="mt-0.5 p-1.5 rounded-lg bg-emerald-500/30 text-emerald-200 flex-shrink-0">
                                         {feature.icon}
                                     </div>
                                     <div>
                                         <p className="text-white text-sm font-semibold leading-tight">{feature.title}</p>
-                                        <p className="text-blue-200/60 text-xs mt-0.5 leading-snug">{feature.desc}</p>
+                                        <p className="text-emerald-200/60 text-xs mt-0.5 leading-snug">{feature.desc}</p>
                                     </div>
                                 </div>
                             ))}
@@ -105,7 +105,7 @@ export const LoginPage: React.FC = () => {
                     </div>
 
                     {/* Bottom — Footer */}
-                    <div className="flex items-center justify-between text-blue-200/40 text-xs">
+                    <div className="flex items-center justify-between text-emerald-200/40 text-xs">
                         <span>© {new Date().getFullYear()} Pertamina Foundation</span>
                         <span>v2.0 — ProTrack</span>
                     </div>
@@ -119,7 +119,7 @@ export const LoginPage: React.FC = () => {
                     <svg width="100%" height="100%">
                         <defs>
                             <pattern id="grid" x="0" y="0" width="40" height="40" patternUnits="userSpaceOnUse">
-                                <path d="M 40 0 L 0 0 0 40" fill="none" stroke="#1e40af" strokeWidth="0.5" />
+                                <path d="M 40 0 L 0 0 0 40" fill="none" stroke="#065f46" strokeWidth="0.5" />
                             </pattern>
                         </defs>
                         <rect width="100%" height="100%" fill="url(#grid)" />
@@ -165,7 +165,7 @@ export const LoginPage: React.FC = () => {
                                 value={email}
                                 onChange={(e) => setEmail(e.target.value)}
                                 placeholder="nama@pertaminafoundation.org"
-                                className="w-full px-4 py-3 bg-white border border-slate-200 rounded-xl text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500/30 focus:border-blue-500 transition-all shadow-sm"
+                                className="w-full px-4 py-3 bg-white border border-slate-200 rounded-xl text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-500 transition-all shadow-sm"
                                 disabled={loading}
                                 autoComplete="email"
                                 autoFocus
@@ -184,7 +184,7 @@ export const LoginPage: React.FC = () => {
                                     value={password}
                                     onChange={(e) => setPassword(e.target.value)}
                                     placeholder="Masukkan password"
-                                    className="w-full px-4 py-3 pr-12 bg-white border border-slate-200 rounded-xl text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500/30 focus:border-blue-500 transition-all shadow-sm"
+                                    className="w-full px-4 py-3 pr-12 bg-white border border-slate-200 rounded-xl text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-500 transition-all shadow-sm"
                                     disabled={loading}
                                     autoComplete="current-password"
                                 />
@@ -203,7 +203,7 @@ export const LoginPage: React.FC = () => {
                         <button
                             type="submit"
                             disabled={loading}
-                            className="w-full flex items-center justify-center gap-2.5 bg-blue-600 hover:bg-blue-700 text-white font-semibold py-3 px-6 rounded-xl transition-all duration-200 shadow-lg shadow-blue-600/20 hover:shadow-blue-700/25 disabled:opacity-60 disabled:cursor-not-allowed disabled:hover:bg-blue-600 active:scale-[0.98]"
+                            className="w-full flex items-center justify-center gap-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-semibold py-3 px-6 rounded-xl transition-all duration-200 shadow-lg shadow-emerald-600/20 hover:shadow-emerald-700/25 disabled:opacity-60 disabled:cursor-not-allowed disabled:hover:bg-emerald-600 active:scale-[0.98]"
                         >
                             {loading ? (
                                 <>
@@ -227,14 +227,14 @@ export const LoginPage: React.FC = () => {
                     </div>
 
                     {/* Info Box */}
-                    <div className="bg-blue-50 border border-blue-100 rounded-xl p-4">
+                    <div className="bg-emerald-50 border border-emerald-100 rounded-xl p-4">
                         <div className="flex gap-3">
                             <div className="mt-0.5 flex-shrink-0">
-                                <Shield size={18} className="text-blue-600" />
+                                <Shield size={18} className="text-emerald-600" />
                             </div>
                             <div>
-                                <p className="text-sm font-medium text-blue-900">Akun Dikelola Administrator</p>
-                                <p className="text-xs text-blue-600/70 mt-1 leading-relaxed">
+                                <p className="text-sm font-medium text-emerald-900">Akun Dikelola Administrator</p>
+                                <p className="text-xs text-emerald-600/70 mt-1 leading-relaxed">
                                     Akun dibuat oleh administrator sistem. Jika Anda belum memiliki akun atau lupa password, hubungi admin proyek Anda.
                                 </p>
                             </div>
