@@ -11,6 +11,7 @@ import {
   normalizeSpd, parseNomor, parseTanggal, pertahankanNoPekerja, spdFileName, validateSpd, type SpdData, type SpdRecord,
 } from '../lib/spd/spd';
 import { parseSpdWorkbook } from '../lib/spd/spdImport';
+import { cariTujuan, gabungTujuan, KABUPATEN_KOTA, PROVINSI } from '../lib/spd/wilayah';
 
 let seq = 0;
 const rec = (over: Partial<SpdRecord>): SpdRecord => ({
@@ -143,4 +144,21 @@ assert.deepStrictEqual(
   pertahankanNoPekerja([baris('f|A', ''), baris('f|A', '999'), baris('f|B', ''), baris('f|C', '')], lengkap).map((r) => r.data.noPekerja),
   ['222', '999', '', ''], 'hanya mengisi yang kosong, untuk surat dan orang yang sama');
 
-console.log('✅ SPD: nomor, saran, validasi, dan impor OK');
+// ── tempat tujuan ───────────────────────────────────────────────────
+assert.strictEqual(PROVINSI.length, 38);
+assert.strictEqual(KABUPATEN_KOTA.filter((w) => w.jenis === 'Kabupaten').length, 416);
+assert.strictEqual(KABUPATEN_KOTA.filter((w) => w.jenis === 'Kota').length, 98);
+assert.strictEqual(new Set(KABUPATEN_KOTA.map((w) => `${w.jenis} ${w.nama}`)).size, 514, 'tidak ada yang tercatat dua kali');
+
+const tujuan = gabungTujuan(['Gresik', 'Gresik - Samarinda']);
+const namaTujuan = (teks: string) => cariTujuan(tujuan, teks).map((w) => w.nama);
+assert.deepStrictEqual(tujuan.slice(0, 2).map((w) => w.keterangan), ['Pernah dituju · Kabupaten · Jawa Timur', 'Pernah dituju']);
+assert.strictEqual(tujuan.filter((w) => w.nama === 'Gresik').length, 1, 'tidak dobel dengan riwayat');
+assert.strictEqual(cariTujuan(tujuan, '').length, tujuan.length);
+assert.deepStrictEqual(namaTujuan('palangkaraya'), ['Palangka Raya'], 'spasi diabaikan');
+assert.deepStrictEqual(cariTujuan(tujuan, 'bandung')[0], { nama: 'Bandung', keterangan: 'Kabupaten dan Kota · Jawa Barat' });
+assert.ok(namaTujuan('jawa timur').includes('Gresik'), 'cari lewat provinsi, termasuk yang dari riwayat');
+assert.strictEqual(namaTujuan('malang')[0], 'Malang', 'yang diawali teks pencarian tampil dulu');
+assert.deepStrictEqual(namaTujuan('luar negeri'), []);
+
+console.log('✅ SPD: nomor, saran, tujuan, validasi, dan impor OK');

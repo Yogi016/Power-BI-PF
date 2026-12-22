@@ -1,12 +1,13 @@
 import React, { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { AlertTriangle, CheckCircle2, ChevronDown, Download, FileText, Loader2, Plus, Search, Trash2, X, XCircle } from 'lucide-react';
-import { PegawaiCombobox } from '../components/PegawaiCombobox';
+import { PilihanCombobox, type PilihanItem } from '../components/PilihanCombobox';
 import { Button, Card, StatusBadge } from '../components/ui';
 import {
   buildSaran, cleanText, CUTI_FIELDS, emptySpd, findNomorBentrok, formatNomor, formatTanggal, groupPegawai, isSamePerson, MAX_PENGIKUT,
   normalizeSpd, sortTerbaru, validateSpd,
   type SpdAutoField, type SpdData, type SpdErrors, type SpdJenis, type SpdPengikut, type SpdRecord,
 } from '../lib/spd/spd';
+import { cariTujuan, gabungTujuan } from '../lib/spd/wilayah';
 import { fetchSpdRecords, saveSpdRecord, SpdTableUnavailableError } from '../lib/spd/spdStore';
 
 type Notice = { type: 'success' | 'warning' | 'error'; message: string } | null;
@@ -36,6 +37,11 @@ const inputClass = (state: 'normal' | 'missing' | 'error' = 'normal') =>
 /** Isian yang boleh kosong dan tidak pernah terisi sendiri. */
 const countOptional = (spd: SpdData) =>
   [spd.pangkat, spd.eselon, ...Object.values(spd.cuti)].filter((v) => cleanText(v)).length;
+
+const cariNama = (pilihan: readonly PilihanItem[], teks: string) => {
+  const kata = teks.toLowerCase().split(/\s+/).filter(Boolean);
+  return pilihan.filter((p) => kata.every((k) => p.nama.toLowerCase().includes(k)));
+};
 
 const errorMessage = (err: unknown) => (err instanceof Error ? err.message : String(err));
 
@@ -171,9 +177,15 @@ export const SpdPage: React.FC = () => {
 
   const pegawai = useMemo(() => groupPegawai(records), [records]);
   // Orang di luar tim ditandai di database (`di_luar_tim`), bukan dari halaman ini.
-  const pilihanNama = useMemo(() => pegawai.filter((p) => !p.diLuarTim), [pegawai]);
-  const daftarTujuan = useMemo(
-    () => [...new Set(records.map((r) => cleanText(r.tujuan)).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'id')),
+  const pilihanNama = useMemo(
+    () => pegawai.filter((p) => !p.diLuarTim).map((p) => ({
+      nama: p.nama,
+      keterangan: [p.jabatan, p.noPekerja || 'No. pekerja belum ada'].filter(Boolean).join(' · '),
+    })),
+    [pegawai],
+  );
+  const pilihanTujuan = useMemo(
+    () => gabungTujuan([...new Set(records.map((r) => cleanText(r.tujuan)).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'id'))),
     [records],
   );
   const { nama, tujuan, tanggalMulai } = draft;
@@ -381,10 +393,20 @@ export const SpdPage: React.FC = () => {
                 </div>
                 <div className="grid gap-4 md:grid-cols-6">
                   <Field className="md:col-span-3" label="Nama" required error={errors.nama}>
-                    {(p) => <PegawaiCombobox inputProps={p} pegawai={pilihanNama} value={spd.nama} onChange={(value) => set('nama', value)} />}
+                    {(p) => (
+                      <PilihanCombobox
+                        inputProps={p} pilihan={pilihanNama} cari={cariNama} value={spd.nama} onChange={(value) => set('nama', value)}
+                        placeholder="Pilih atau ketik nama" namaDaftar="nama pegawai"
+                      />
+                    )}
                   </Field>
                   <Field className="md:col-span-3" label="Tempat tujuan" required error={errors.tujuan}>
-                    {(p) => <input {...p} type="text" list={`${listId}-tujuan`} autoComplete="off" value={spd.tujuan} onChange={(e) => set('tujuan', e.target.value)} />}
+                    {(p) => (
+                      <PilihanCombobox
+                        inputProps={p} pilihan={pilihanTujuan} cari={cariTujuan} value={spd.tujuan} onChange={(value) => set('tujuan', value)}
+                        placeholder="Cari kota, kabupaten, atau provinsi" namaDaftar="tempat tujuan"
+                      />
+                    )}
                   </Field>
                   <Field className="md:col-span-2" label="Tanggal berangkat" required error={errors.tanggalMulai}>
                     {(p) => <input {...p} type="date" value={spd.tanggalMulai} onChange={(e) => set('tanggalMulai', e.target.value)} />}
@@ -394,7 +416,6 @@ export const SpdPage: React.FC = () => {
                   </Field>
                   {textField('kendaraan', 'Berkendaraan', undefined, 'md:col-span-2')}
                 </div>
-                <datalist id={`${listId}-tujuan`}>{daftarTujuan.map((t) => <option key={t} value={t} />)}</datalist>
                 <datalist id={`${listId}-jabatan`}>{jabatanLain.map((j) => <option key={j} value={j} />)}</datalist>
 
                 {spd.keperluan.map((item, i) => (
