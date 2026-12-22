@@ -6,10 +6,9 @@ import {
   LogOut,
   ChevronLeft,
   ChevronRight,
-  BarChart3,
   Menu,
   X,
-  Calendar,
+  CalendarRange,
   Briefcase,
   FileText,
   FolderArchive,
@@ -48,8 +47,7 @@ export const Layout: React.FC<LayoutProps> = ({ activePage, onPageChange, childr
   ];
   const mobileMoreItems = [
     { page: PageView.WORK, icon: <Briefcase className="h-[18px] w-[18px]" />, label: 'Work', ariaLabel: 'Work' },
-    { page: PageView.GANTT, icon: <BarChart3 className="h-[18px] w-[18px]" />, label: 'Gantt Chart', ariaLabel: 'Gantt Chart' },
-    { page: PageView.CALENDAR, icon: <Calendar className="h-[18px] w-[18px]" />, label: 'Calendar', ariaLabel: 'Calendar' },
+    { page: PageView.SCHEDULE, icon: <CalendarRange className="h-[18px] w-[18px]" />, label: 'Jadwal', ariaLabel: 'Jadwal' },
     { page: PageView.SPD, icon: <Plane className="h-[18px] w-[18px]" />, label: 'SPD', ariaLabel: 'Surat Perjalanan Dinas' },
     { page: PageView.CLOSE_PROJECT, icon: <Archive className="h-[18px] w-[18px]" />, label: 'Close Project', ariaLabel: 'Close Project' },
   ];
@@ -140,30 +138,16 @@ export const Layout: React.FC<LayoutProps> = ({ activePage, onPageChange, childr
 
           <button
             onClick={() => {
-              onPageChange(PageView.GANTT);
+              onPageChange(PageView.SCHEDULE);
               closeMobileMenu();
             }}
-            className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-lg transition-colors group ${activePage === PageView.GANTT
+            className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-lg transition-colors group ${activePage === PageView.SCHEDULE
               ? 'bg-blue-50 text-[#0066cc] font-medium'
               : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
               } ${collapsed ? 'justify-center' : ''}`}
           >
-            <BarChart3 size={20} className={`flex-shrink-0 transition-colors ${activePage === PageView.GANTT ? 'text-[#0066cc]' : 'text-slate-400 group-hover:text-slate-600'}`} />
-            {!collapsed && <span>Gantt Chart</span>}
-          </button>
-
-          <button
-            onClick={() => {
-              onPageChange(PageView.CALENDAR);
-              closeMobileMenu();
-            }}
-            className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-lg transition-colors group ${activePage === PageView.CALENDAR
-              ? 'bg-blue-50 text-[#0066cc] font-medium'
-              : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
-              } ${collapsed ? 'justify-center' : ''}`}
-          >
-            <Calendar size={20} className={`flex-shrink-0 transition-colors ${activePage === PageView.CALENDAR ? 'text-[#0066cc]' : 'text-slate-400 group-hover:text-slate-600'}`} />
-            {!collapsed && <span>Calendar</span>}
+            <CalendarRange size={20} className={`flex-shrink-0 transition-colors ${activePage === PageView.SCHEDULE ? 'text-[#0066cc]' : 'text-slate-400 group-hover:text-slate-600'}`} />
+            {!collapsed && <span>Jadwal</span>}
           </button>
 
           <button

@@ -32,8 +32,7 @@ This repo is a Vite + React SPA for the Pertamina Foundation "Project Fungsi Lin
 - `Dashboard`: active default is `pages/DashboardNew.tsx`; legacy page remains `pages/Dashboard.tsx`.
 - `Manage Data`: active default is `pages/ManageDataNew.tsx`; legacy page remains `pages/ManageData.tsx`.
 - `Work`: `pages/WorkPage.tsx`, work project and daily data workflow.
-- `Gantt Chart`: `pages/GanttPage.tsx`.
-- `Calendar`: `pages/CalendarPage.tsx`.
+- `Jadwal`: `pages/SchedulePage.tsx`, one page with a Gantt Chart tab and a Kalender tab that share the selected project and its activities. Each tab lazy-loads its component (`components/GanttChart.tsx`, `components/CalendarView.tsx`). Only the Gantt timeline can reschedule by dragging; the calendar is read-only.
 - `Dokumen`: `pages/DokumenPage.tsx`, archive/category document records only.
 - `Asset`: `pages/AssetPage.tsx`, team file cabinet backed by R2 and Supabase metadata.
 - `SPD`: `pages/SpdPage.tsx`, Surat Perjalanan Dinas generator (PDF) and history.

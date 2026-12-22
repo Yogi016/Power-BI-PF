@@ -5,6 +5,7 @@ import 'moment/locale/id';
 import { CalendarEvent } from '../types';
 import { ChevronLeft, ChevronRight, Calendar as CalendarIcon, CalendarDays } from 'lucide-react';
 import { YearView } from './YearView';
+import '../styles/calendar.css';
 
 moment.locale('id');
 const localizer = momentLocalizer(moment);
@@ -12,7 +13,6 @@ const localizer = momentLocalizer(moment);
 interface CalendarViewProps {
   events: CalendarEvent[];
   onEventClick: (event: CalendarEvent) => void;
-  onEventDrop: (event: CalendarEvent, start: Date, end: Date) => void;
   onSelectSlot?: (slotInfo: SlotInfo) => void;
   defaultView?: View;
 }
@@ -20,7 +20,6 @@ interface CalendarViewProps {
 export const CalendarView: React.FC<CalendarViewProps> = ({
   events,
   onEventClick,
-  onEventDrop,
   onSelectSlot,
   defaultView = 'month',
 }) => {
@@ -59,11 +58,6 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
       <span className="font-medium truncate">{event.title}</span>
     </div>
   );
-
-  // Handle event drop (drag and drop)
-  const handleEventDrop = ({ event, start, end }: any) => {
-    onEventDrop(event, start, end);
-  };
 
   // Navigate to today
   const handleToday = () => {
@@ -199,7 +193,6 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
             onNavigate={setDate}
             onSelectEvent={onEventClick}
             onSelectSlot={onSelectSlot}
-            onEventDrop={handleEventDrop}
             eventPropGetter={eventStyleGetter}
             components={{
               event: EventComponent,

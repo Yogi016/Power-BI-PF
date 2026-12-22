@@ -10,8 +10,7 @@ const Dashboard = lazy(() => import('./pages/Dashboard').then((module) => ({ def
 const DashboardNew = lazy(() => import('./pages/DashboardNew').then((module) => ({ default: module.DashboardNew })));
 const ManageData = lazy(() => import('./pages/ManageData').then((module) => ({ default: module.ManageData })));
 const ManageDataNew = lazy(() => import('./pages/ManageDataNew').then((module) => ({ default: module.ManageDataNew })));
-const GanttPage = lazy(() => import('./pages/GanttPage').then((module) => ({ default: module.GanttPage })));
-const CalendarPage = lazy(() => import('./pages/CalendarPage').then((module) => ({ default: module.CalendarPage })));
+const SchedulePage = lazy(() => import('./pages/SchedulePage').then((module) => ({ default: module.SchedulePage })));
 const WorkPage = lazy(() => import('./pages/WorkPage').then((module) => ({ default: module.WorkPage })));
 const DokumenPage = lazy(() => import('./pages/DokumenPage').then((module) => ({ default: module.DokumenPage })));
 const AssetPage = lazy(() => import('./pages/AssetPage').then((module) => ({ default: module.AssetPage })));
@@ -52,10 +51,8 @@ const AuthenticatedApp: React.FC = () => {
             ) : (
               <Dashboard />
             )
-          ) : activePage === PageView.GANTT ? (
-            <GanttPage />
-          ) : activePage === PageView.CALENDAR ? (
-            <CalendarPage />
+          ) : activePage === PageView.SCHEDULE ? (
+            <SchedulePage />
           ) : activePage === PageView.WORK ? (
             <WorkPage />
           ) : activePage === PageView.DOKUMEN ? (
