@@ -64,7 +64,8 @@ export default defineConfig(({ mode }) => {
           },
           
           {
-            urlPattern: /^https:\/\/.*\.supabase\.co\/.*/i,
+            // spd_records memuat data pribadi pegawai, jadi tidak disimpan di cache browser.
+            urlPattern: /^https:\/\/.*\.supabase\.co\/(?!rest\/v1\/spd_records).*/i,
             handler: 'NetworkFirst',
             options: {
               cacheName: 'supabase-api-cache',

@@ -40,6 +40,7 @@ This repo is a Vite + React SPA for the Pertamina Foundation "Project Fungsi Lin
 - `Ling-Sign`: `pages/LingSignPage.tsx`, signature and signed-document workflow.
 - `Dokumen`: `pages/DokumenPage.tsx`, archive/category document records only.
 - `Asset`: `pages/AssetPage.tsx`, team file cabinet backed by R2 and Supabase metadata.
+- `SPD`: `pages/SpdPage.tsx`, Surat Perjalanan Dinas generator (PDF) and history.
 - `Close Project`: `pages/CloseProjectPage.tsx`.
 - `Login`: `pages/LoginPage.tsx`.
 
@@ -150,6 +151,16 @@ For AI coverage questions such as whether Danta.AI reads a page, trace the real 
 ## Dokumen Archive
 
 `pages/DokumenPage.tsx` is the archive/category document area. It is for document categories, metadata, links, softfile/hardfile status, and archive search/filtering.
+
+## SPD (Surat Perjalanan Dinas)
+
+- Page `pages/SpdPage.tsx`; pure logic `lib/spd/spd.ts`; Excel import `lib/spd/spdImport.ts`; table access `lib/spd/spdStore.ts`; PDF `utils/generateSpdPDF.ts`. Test: `./node_modules/.bin/tsx scripts/test-spd.ts`.
+- Table `spd_records` (`supabase/migrations/20261222000000_create_spd_records.sql`) holds employee personal data: `authenticated` only, no delete. Never hardcode names, employee numbers, or signers; suggestions come only from existing records. `vite.config.ts` keeps this table out of the PWA cache.
+- The source Google Sheet is read/download only. Records enter through the page's "Muat Excel SPD" button; re-importing the same file name and tab updates the same rows, but a blank employee number in Excel never clears one already completed in the app.
+- Unknown fields stay blank and are marked "Belum ada data"; never fill them with guesses. The letter number is typed by the user, and signatures stay blank.
+- Choosing a name (`components/PegawaiCombobox.tsx`) fills job title, employee number, and the rest from that person's latest records. Pangkat, eselon, and the five leave (`cuti`) fields are never suggested: they stay blank unless typed in the optional section. `cuti` needs `20261222010000_add_spd_cuti.sql`; without that column the rest of the record is still saved and the page says so.
+- People outside the team are hidden from the name picker through "Atur daftar nama", which sets `di_luar_tim` on that person's records (`20261222020000_add_spd_di_luar_tim.sql`). Their letters stay in the history. The control only appears once the column exists. Never put the names in code or migrations.
+- Without the table the page still produces PDFs but keeps imported history only while it is open.
 
 ## PKS/MOU Workspace (Removed)
 

@@ -22,6 +22,7 @@ const WorkPage = lazy(() => import('./pages/WorkPage').then((module) => ({ defau
 const LingSignPage = lazy(() => import('./pages/LingSignPage').then((module) => ({ default: module.LingSignPage })));
 const DokumenPage = lazy(() => import('./pages/DokumenPage').then((module) => ({ default: module.DokumenPage })));
 const AssetPage = lazy(() => import('./pages/AssetPage').then((module) => ({ default: module.AssetPage })));
+const SpdPage = lazy(() => import('./pages/SpdPage').then((module) => ({ default: module.SpdPage })));
 const CloseProjectPage = lazy(() => import('./pages/CloseProjectPage').then((module) => ({ default: module.CloseProjectPage })));
 
 const PageLoadingFallback: React.FC = () => (
@@ -70,6 +71,8 @@ const AuthenticatedApp: React.FC = () => {
             <DokumenPage />
           ) : activePage === PageView.ASSET ? (
             <AssetPage />
+          ) : activePage === PageView.SPD ? (
+            <SpdPage />
           ) : activePage === PageView.CLOSE_PROJECT ? (
             <CloseProjectPage />
           ) : (

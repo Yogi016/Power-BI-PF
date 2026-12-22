@@ -105,6 +105,7 @@ export enum PageView {
   LING_SIGN = 'ling_sign',
   DOKUMEN = 'dokumen',
   ASSET = 'asset',
+  SPD = 'spd',
 }
 
 export type UserRole = 'vp_lingkungan' | 'project_manager' | 'project_head' | 'staff_officer';
