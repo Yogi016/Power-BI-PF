@@ -7,7 +7,7 @@ This repo is a Vite + React SPA for the Pertamina Foundation "Project Fungsi Lin
 - Read the current code path before answering repo fact questions. This app has several overlapping legacy/new pages and helper layers.
 - Use `rg` for file and text search.
 - Use `apply_patch` for manual edits.
-- Keep changes scoped. Do not refactor unrelated dashboard, Supabase, R2, or chatbot code while fixing a specific workflow.
+- Keep changes scoped. Do not refactor unrelated dashboard, Supabase, or R2 code while fixing a specific workflow.
 - Do not commit secrets or print `.env.local` values. It contains live service configuration.
 - This repo uses SPA state routing, not URL route files. Page additions need `PageView`, `App.tsx`, and `components/Layout.tsx` wiring.
 
@@ -15,8 +15,6 @@ This repo is a Vite + React SPA for the Pertamina Foundation "Project Fungsi Lin
 
 - Prefer `./node_modules/.bin/vite build` for verification.
 - Avoid `npm run build` unless the user explicitly wants the prebuild side effect, because it runs `tsx scripts/update_r2_cors.ts` and can update or generate Cloudflare R2 CORS configuration.
-- For Danta.AI asset coverage, use `scripts/test-chatbot-assets.ts` when relevant.
-- For report-agent behavior, use `scripts/test-report-agent.ts` if present in the checkout.
 - `vite build` may emit chunk-size, dynamic-import, Rollup annotation, or Browserslist warnings. Treat those as warnings unless the process exits non-zero.
 
 ## App Shell
@@ -25,10 +23,9 @@ This repo is a Vite + React SPA for the Pertamina Foundation "Project Fungsi Lin
 - Auth wrapper: `context/AuthContext.tsx`
 - Shared data wrapper: `context/DataContext.tsx`
 - Layout and navigation: `components/Layout.tsx`
-- Global chatbot mount: `components/AIChatbot.tsx`
 - Page enum: `types.ts` -> `PageView`
 
-`App.tsx` chooses page components through `activePage`. The global `<AIChatbot />` is mounted after the layout, so missing AI knowledge usually means missing snapshot/query coverage rather than missing chatbot visibility.
+`App.tsx` chooses page components through `activePage`.
 
 ## Main Pages
 
@@ -37,7 +34,6 @@ This repo is a Vite + React SPA for the Pertamina Foundation "Project Fungsi Lin
 - `Work`: `pages/WorkPage.tsx`, work project and daily data workflow.
 - `Gantt Chart`: `pages/GanttPage.tsx`.
 - `Calendar`: `pages/CalendarPage.tsx`.
-- `Ling-Sign`: `pages/LingSignPage.tsx`, signature and signed-document workflow.
 - `Dokumen`: `pages/DokumenPage.tsx`, archive/category document records only.
 - `Asset`: `pages/AssetPage.tsx`, team file cabinet backed by R2 and Supabase metadata.
 - `SPD`: `pages/SpdPage.tsx`, Surat Perjalanan Dinas generator (PDF) and history.
@@ -73,7 +69,7 @@ Important table/workflow areas:
 
 - Projects and activities: `projects`, `activities`, activity weekly progress, project metrics.
 - Work page: work projects, daily data, and plan schedule helpers in `lib/supabase.ts`.
-- Ling-Sign: signature and signed-document helpers in `lib/supabase.ts`.
+- Ling-Sign and Chat JS (features removed from the app): the `ling_signatures`, `signed_document*`, and `help_request*` tables and their migrations were left untouched, but nothing in the app reads or writes them. Do not edit or delete the old migration files. See "Removed Features".
 - Dokumen archive: document categories and document records.
 - Asset page: `assets` table from `supabase/migrations/20260608045633_create_assets_table.sql`.
 - PKS/MOU (feature removed from the app): the `cooperation_document*` tables, the `advance_cooperation_status` RPC, and their migrations were left untouched, but nothing in the app reads or writes them. Do not edit or delete the old migration files. See "PKS/MOU Workspace (Removed)".
@@ -133,20 +129,9 @@ The Asset page is a general team file cabinet for arbitrary team files in R2, no
 - Batch uploads should appear as one folder/group card, not many unrelated flat rows.
 - Folder grouping uses `category` first, then `storage_key`, then fallback labels like `Tanpa Folder`.
 
-Danta.AI can read Asset metadata through the chatbot snapshot path. If the AI misses asset data, inspect `lib/chatbotData.ts`, `lib/chatbotAssetUtils.ts`, and the source selection logic before changing the Asset page.
+## Removed Features
 
-## Danta.AI
-
-- UI component: `components/AIChatbot.tsx`
-- Snapshot/context builder: `lib/chatbotData.ts`
-- Asset helpers: `lib/chatbotAssetUtils.ts`
-- Report agent/types: `lib/reportAgent.ts` and `lib/chatbotTypes.ts` when present.
-- Weekly report generation: `lib/weeklyReportUtils.ts`
-- Gemini service: `lib/geminiService.ts`
-
-Danta.AI may prepare actions, but report generation and other mutations should wait for explicit user confirmation. Preserve this confirmation pattern when adding new agent actions.
-
-For AI coverage questions such as whether Danta.AI reads a page, trace the real snapshot/query path first. Do not answer only from UI presence.
+Ling-Sign (digital signatures), Chat JS (the coordination/help-request bubble), and Danta.AI (the Gemini chatbot) were removed from the app at the user's request. Do not reintroduce them unless asked. Their Supabase tables and any R2 files under `coordination/` were left in place. The app no longer uses any Gemini key; do not add one back under a `VITE_` name, because it would ship to the browser.
 
 ## Dokumen Archive
 

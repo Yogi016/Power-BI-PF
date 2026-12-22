@@ -6,12 +6,6 @@ import { LoginPage } from './pages/LoginPage';
 import { PageView } from './types';
 import { Loader2 } from 'lucide-react';
 
-// Temporarily hide the Danta.AI launcher while the Coordination hub takes its
-// slot. Code is kept intact — flip this back to `true` to re-enable Danta.AI.
-const SHOW_DANTA_AI = false;
-
-const AIChatbot = lazy(() => import('./components/AIChatbot').then((module) => ({ default: module.AIChatbot })));
-const CoordinationBubble = lazy(() => import('./components/coordination/CoordinationBubble').then((module) => ({ default: module.CoordinationBubble })));
 const Dashboard = lazy(() => import('./pages/Dashboard').then((module) => ({ default: module.Dashboard })));
 const DashboardNew = lazy(() => import('./pages/DashboardNew').then((module) => ({ default: module.DashboardNew })));
 const ManageData = lazy(() => import('./pages/ManageData').then((module) => ({ default: module.ManageData })));
@@ -19,7 +13,6 @@ const ManageDataNew = lazy(() => import('./pages/ManageDataNew').then((module) =
 const GanttPage = lazy(() => import('./pages/GanttPage').then((module) => ({ default: module.GanttPage })));
 const CalendarPage = lazy(() => import('./pages/CalendarPage').then((module) => ({ default: module.CalendarPage })));
 const WorkPage = lazy(() => import('./pages/WorkPage').then((module) => ({ default: module.WorkPage })));
-const LingSignPage = lazy(() => import('./pages/LingSignPage').then((module) => ({ default: module.LingSignPage })));
 const DokumenPage = lazy(() => import('./pages/DokumenPage').then((module) => ({ default: module.DokumenPage })));
 const AssetPage = lazy(() => import('./pages/AssetPage').then((module) => ({ default: module.AssetPage })));
 const SpdPage = lazy(() => import('./pages/SpdPage').then((module) => ({ default: module.SpdPage })));
@@ -65,8 +58,6 @@ const AuthenticatedApp: React.FC = () => {
             <CalendarPage />
           ) : activePage === PageView.WORK ? (
             <WorkPage />
-          ) : activePage === PageView.LING_SIGN ? (
-            <LingSignPage />
           ) : activePage === PageView.DOKUMEN ? (
             <DokumenPage />
           ) : activePage === PageView.ASSET ? (
@@ -87,14 +78,6 @@ const AuthenticatedApp: React.FC = () => {
           )}
         </Suspense>
       </Layout>
-      {SHOW_DANTA_AI && (
-        <Suspense fallback={null}>
-          <AIChatbot />
-        </Suspense>
-      )}
-      <Suspense fallback={null}>
-        <CoordinationBubble />
-      </Suspense>
     </DataProvider>
   );
 };
