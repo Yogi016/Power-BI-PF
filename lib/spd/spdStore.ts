@@ -146,12 +146,6 @@ export async function saveSpdRecord(id: string | null, spd: SpdData): Promise<{ 
   return { record: fromRow(result.data as SpdRow), cutiTersimpan };
 }
 
-/** Menandai semua surat milik satu orang. Suratnya tidak dihapus. */
-export async function setDiLuarTim(ids: string[], diLuarTim: boolean): Promise<void> {
-  const { error } = await client().from(TABLE).update({ di_luar_tim: diLuarTim }).in('id', ids);
-  if (error) fail(error);
-}
-
 export async function importSpdRows(rows: SpdImportRow[]): Promise<void> {
   const { error } = await client()
     .from(TABLE)

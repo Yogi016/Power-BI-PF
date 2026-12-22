@@ -70,7 +70,6 @@ const history = [
 const saran = buildSaran({ nama: 'rani kusuma', tujuan: 'bogor ', tanggalMulai: '2026-12-15' }, history);
 assert.strictEqual(saran.values.jabatan, 'Officer Baru', 'jabatan dari SPD terbaru');
 assert.strictEqual(saran.values.noPekerja, '111', 'mundur ke SPD terakhir yang memuatnya');
-assert.strictEqual(saran.asalNilai.noPekerja, 'Dari SPD 1 Maret 2026');
 assert.strictEqual(saran.values.penandatangan?.length, 2);
 assert.strictEqual(saran.values.kendaraan, 'Darat & Udara', 'mengikuti tujuan, bukan orang');
 assert.strictEqual(saran.values.tanggalSurat, '2026-12-15');

@@ -141,11 +141,11 @@ Ling-Sign (digital signatures), Chat JS (the coordination/help-request bubble), 
 
 - Page `pages/SpdPage.tsx`; pure logic `lib/spd/spd.ts`; Excel import `lib/spd/spdImport.ts`; table access `lib/spd/spdStore.ts`; PDF `utils/generateSpdPDF.ts`. Test: `./node_modules/.bin/tsx scripts/test-spd.ts`.
 - Table `spd_records` (`supabase/migrations/20261222000000_create_spd_records.sql`) holds employee personal data: `authenticated` only, no delete. Never hardcode names, employee numbers, or signers; suggestions come only from existing records. `vite.config.ts` keeps this table out of the PWA cache.
-- The source Google Sheet is read/download only. Records enter through the page's "Muat Excel SPD" button; re-importing the same file name and tab updates the same rows, but a blank employee number in Excel never clears one already completed in the app.
+- The source Google Sheet is read/download only. New records come from letters made in the app. The "Muat Excel SPD" button was removed from the page at the user's request; `spdImport.ts`, `importSpdRows`, and `pertahankanNoPekerja` are kept (and tested) but not called by the page, in case another spreadsheet has to be loaded.
 - Unknown fields stay blank and are marked "Belum ada data"; never fill them with guesses. The letter number is typed by the user, and signatures stay blank.
 - Choosing a name (`components/PegawaiCombobox.tsx`) fills job title, employee number, and the rest from that person's latest records. Pangkat, eselon, and the five leave (`cuti`) fields are never suggested: they stay blank unless typed in the optional section. `cuti` needs `20261222010000_add_spd_cuti.sql`; without that column the rest of the record is still saved and the page says so.
-- People outside the team are hidden from the name picker through "Atur daftar nama", which sets `di_luar_tim` on that person's records (`20261222020000_add_spd_di_luar_tim.sql`). Their letters stay in the history. The control only appears once the column exists. Never put the names in code or migrations.
-- Without the table the page still produces PDFs but keeps imported history only while it is open.
+- People outside the team are hidden from the name picker when any of their records has `di_luar_tim = true` (`20261222020000_add_spd_di_luar_tim.sql`). Their letters stay in the history. The flag is set in the database only; the "Atur daftar nama" panel was removed from the page at the user's request. Never put the names in code or migrations.
+- Without the table the page still produces PDFs, but nothing is saved to the history.
 
 ## PKS/MOU Workspace (Removed)
 

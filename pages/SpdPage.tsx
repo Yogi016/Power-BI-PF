@@ -1,13 +1,13 @@
 import React, { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
-import { AlertTriangle, CheckCircle2, ChevronDown, Download, FileSpreadsheet, FileText, Loader2, Plus, Search, Trash2, X, XCircle } from 'lucide-react';
+import { AlertTriangle, CheckCircle2, ChevronDown, Download, FileText, Loader2, Plus, Search, Trash2, X, XCircle } from 'lucide-react';
 import { PegawaiCombobox } from '../components/PegawaiCombobox';
 import { Button, Card, StatusBadge } from '../components/ui';
 import {
   buildSaran, cleanText, CUTI_FIELDS, emptySpd, findNomorBentrok, formatNomor, formatTanggal, groupPegawai, isSamePerson, MAX_PENGIKUT,
-  normalizeSpd, pertahankanNoPekerja, sortTerbaru, validateSpd,
-  type SpdAutoField, type SpdData, type SpdErrors, type SpdJenis, type SpdPegawai, type SpdPengikut, type SpdRecord,
+  normalizeSpd, sortTerbaru, validateSpd,
+  type SpdAutoField, type SpdData, type SpdErrors, type SpdJenis, type SpdPengikut, type SpdRecord,
 } from '../lib/spd/spd';
-import { fetchSpdRecords, importSpdRows, saveSpdRecord, setDiLuarTim, SpdTableUnavailableError } from '../lib/spd/spdStore';
+import { fetchSpdRecords, saveSpdRecord, SpdTableUnavailableError } from '../lib/spd/spdStore';
 
 type Notice = { type: 'success' | 'warning' | 'error'; message: string } | null;
 type StoreStatus = 'loading' | 'ready' | 'unavailable' | 'error';
@@ -16,6 +16,14 @@ const AUTO_FIELDS: SpdAutoField[] = [
   'noPekerja', 'pangkat', 'jabatan', 'eselon', 'asal', 'biaya', 'nomorKode', 'penandatangan', 'kendaraan', 'tanggalSurat',
   'cuti',
 ];
+/** Isian teks di bagian Isian otomatis, sesuai urutan tampilnya. */
+const AUTO_LABELS = [
+  ['jabatan', 'Jabatan'],
+  ['noPekerja', 'No. pekerja'],
+  ['asal', 'Asal'],
+  ['biaya', 'Biaya ditanggung oleh'],
+] as const;
+
 /** Isian otomatis yang tetap berlaku walau nama pegawai diganti. */
 const TRIP_FIELDS: ReadonlySet<SpdAutoField> = new Set(['asal', 'kendaraan', 'tanggalSurat']);
 const HISTORY_STEP = 15;
@@ -91,12 +99,43 @@ const NoticeBar: React.FC<{ type: keyof typeof NOTICE_STYLE; children: React.Rea
   );
 };
 
+/** Bagian yang bisa dilipat. Isinya tidak dirender selama tertutup. */
+const Disclosure: React.FC<{
+  as: 'h2' | 'h3';
+  title: string;
+  note: React.ReactNode;
+  open: boolean;
+  onToggle: () => void;
+  children: React.ReactNode;
+}> = ({ as: Heading, title, note, open, onToggle, children }) => {
+  const id = useId();
+  return (
+    <div className="rounded-lg border border-slate-200">
+      <Heading>
+        <button
+          type="button"
+          aria-expanded={open}
+          aria-controls={id}
+          onClick={onToggle}
+          className="flex w-full items-center gap-3 rounded-lg px-4 py-3 text-left hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0071e3]"
+        >
+          <span className="min-w-0 flex-1">
+            <span className="block text-sm font-medium text-slate-900">{title}</span>
+            <span className="block text-xs text-slate-500">{note}</span>
+          </span>
+          <ChevronDown size={18} className={`shrink-0 text-slate-500 transition-transform ${open ? 'rotate-180' : ''}`} />
+        </button>
+      </Heading>
+      {open && <div id={id} className="space-y-4 border-t border-slate-200 p-4">{children}</div>}
+    </div>
+  );
+};
+
 export const SpdPage: React.FC = () => {
   const [records, setRecords] = useState<SpdRecord[]>([]);
   const [status, setStatus] = useState<StoreStatus>('loading');
   const [loadError, setLoadError] = useState('');
   const [notice, setNotice] = useState<Notice>(null);
-  const [importNotice, setImportNotice] = useState<Notice>(null);
   const [viewError, setViewError] = useState('');
   const [draft, setDraft] = useState<SpdData>(emptySpd);
   /** Isian otomatis yang sudah diubah pengguna; saran tidak lagi menimpanya. */
@@ -105,19 +144,14 @@ export const SpdPage: React.FC = () => {
   const [editedFor, setEditedFor] = useState('');
   const [editingId, setEditingId] = useState<string | null>(null);
   const [showErrors, setShowErrors] = useState(false);
+  const [showAuto, setShowAuto] = useState(false);
   const [showOptional, setShowOptional] = useState(false);
-  const [showNames, setShowNames] = useState(false);
-  const [namesError, setNamesError] = useState('');
-  const [savingName, setSavingName] = useState('');
-  const [busy, setBusy] = useState<'pdf' | 'impor' | null>(null);
+  const [busy, setBusy] = useState<'pdf' | null>(null);
   const [search, setSearch] = useState('');
   const [year, setYear] = useState('');
   const [visible, setVisible] = useState(HISTORY_STEP);
-  const fileRef = useRef<HTMLInputElement>(null);
   const formRef = useRef<HTMLDivElement>(null);
   const listId = useId();
-  const optionalId = useId();
-  const namesId = useId();
 
   const load = useCallback(async () => {
     try {
@@ -136,8 +170,8 @@ export const SpdPage: React.FC = () => {
   useEffect(() => { void load(); }, [load]);
 
   const pegawai = useMemo(() => groupPegawai(records), [records]);
+  // Orang di luar tim ditandai di database (`di_luar_tim`), bukan dari halaman ini.
   const pilihanNama = useMemo(() => pegawai.filter((p) => !p.diLuarTim), [pegawai]);
-  const bisaAturNama = records.some((r) => r.diLuarTim !== undefined);
   const daftarTujuan = useMemo(
     () => [...new Set(records.map((r) => cleanText(r.tujuan)).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'id')),
     [records],
@@ -187,10 +221,7 @@ export const SpdPage: React.FC = () => {
   const autoNote = (field: SpdAutoField) => {
     // Kendaraan mengikuti tujuan, jadi belum bisa disebut tidak ada data sebelum tujuan diisi.
     if (field === 'kendaraan' && !spd.kendaraan && !cleanText(tujuan)) return { hint: 'Terisi setelah tujuan dipilih' };
-    return {
-      missing: Boolean(cleanText(nama)) && !spd[field],
-      hint: touched.has(field) ? undefined : saran.asalNilai[field],
-    };
+    return { missing: Boolean(cleanText(nama)) && !spd[field] };
   };
 
   const startNew = () => {
@@ -199,6 +230,7 @@ export const SpdPage: React.FC = () => {
     setEditedFor('');
     setEditingId(null);
     setShowErrors(false);
+    setShowAuto(false);
     setShowOptional(false);
     setNotice(null);
   };
@@ -218,20 +250,6 @@ export const SpdPage: React.FC = () => {
     setShowOptional(countOptional(data) > 0);
     setNotice(null);
     formRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-  };
-
-  const toggleNama = async (p: SpdPegawai) => {
-    const ids = new Set(p.riwayat.map((r) => r.id));
-    setNamesError('');
-    setSavingName(p.nama);
-    try {
-      await setDiLuarTim([...ids], !p.diLuarTim);
-      setRecords((prev) => prev.map((r) => (ids.has(r.id) ? { ...r, diLuarTim: !p.diLuarTim } : r)));
-    } catch (err) {
-      setNamesError(`Perubahan untuk ${p.nama} gagal disimpan: ${errorMessage(err)}`);
-    } finally {
-      setSavingName('');
-    }
   };
 
   const viewPdf = async (record: SpdRecord) => {
@@ -292,39 +310,6 @@ export const SpdPage: React.FC = () => {
     }
   };
 
-  const handleImport = async (file: File) => {
-    setBusy('impor');
-    setImportNotice(null);
-    try {
-      const { parseSpdWorkbook } = await import('../lib/spd/spdImport');
-      const { rows: terbaca, dilewati } = parseSpdWorkbook(await file.arrayBuffer(), file.name);
-      const rows = pertahankanNoPekerja(terbaca, records);
-      if (rows.length === 0) {
-        setImportNotice({ type: 'error', message: 'Tidak ada SPD yang terbaca. Pastikan file ini unduhan .xlsx dari spreadsheet SPD.' });
-        return;
-      }
-      const skipped = dilewati.length ? ` Tab yang dilewati: ${dilewati.join(', ')}.` : '';
-      try {
-        if (status !== 'ready') throw new SpdTableUnavailableError();
-        await importSpdRows(rows);
-        await load();
-        setImportNotice({ type: 'success', message: `${rows.length} SPD dimuat.${skipped}` });
-      } catch (err) {
-        if (!(err instanceof SpdTableUnavailableError)) throw err;
-        const keys = new Set(rows.map((r) => r.sumberKunci));
-        setRecords((prev) => [
-          ...prev.filter((r) => !r.sumberKunci || !keys.has(r.sumberKunci)),
-          ...rows.map(({ sumberKunci, data }): SpdRecord => ({ ...data, id: sumberKunci, sumber: 'impor', sumberKunci, createdAt: '' })),
-        ]);
-        setImportNotice({ type: 'warning', message: `${rows.length} SPD dimuat hanya selama halaman ini terbuka.${skipped}` });
-      }
-    } catch (err) {
-      setImportNotice({ type: 'error', message: `File gagal dimuat: ${errorMessage(err)}` });
-    } finally {
-      setBusy(null);
-    }
-  };
-
   const daftarTahun = useMemo(
     () => [...new Set(records.map((r) => r.tanggalMulai.slice(0, 4)).filter(Boolean))].sort().reverse(),
     [records],
@@ -341,13 +326,24 @@ export const SpdPage: React.FC = () => {
     set('pengikut', spd.pengikut.map((p, i) => (i === index ? { ...p, [key]: value } : p)));
 
   const optionalCount = countOptional(spd);
+  // Saat bagian Isian otomatis tertutup, isinya diringkas supaya yang kosong tetap terlihat.
+  const belumAda = AUTO_LABELS.filter(([field]) => !spd[field]).map(([, label]) => label);
+  const ringkasanAuto = !cleanText(nama)
+    ? 'Terisi sendiri setelah nama dipilih'
+    : belumAda.length > 0
+      ? (
+        <span className="flex items-center gap-1 text-amber-700">
+          <AlertTriangle size={12} className="shrink-0" /> Belum ada data: {belumAda.join(', ')}
+        </span>
+      )
+      : [...AUTO_LABELS.map(([field]) => spd[field]), spd.jenis, optionalCount ? `${optionalCount} isian opsional` : ''].filter(Boolean).join(' · ');
   const optionalField = (field: 'pangkat' | 'eselon', label: string) => (
     <Field label={label}>
       {(p) => <input {...p} type="text" autoComplete="off" value={spd[field]} onChange={(e) => setAuto(field, e.target.value)} />}
     </Field>
   );
-  const textField = (field: 'noPekerja' | 'jabatan' | 'asal' | 'kendaraan' | 'biaya', label: string, list?: string) => (
-    <Field label={label} {...autoNote(field)}>
+  const textField = (field: 'noPekerja' | 'jabatan' | 'asal' | 'kendaraan' | 'biaya', label: string, list?: string, className?: string) => (
+    <Field className={className} label={label} {...autoNote(field)}>
       {(p) => <input {...p} type="text" list={list} value={spd[field]} onChange={(e) => setAuto(field, e.target.value)} />}
     </Field>
   );
@@ -355,45 +351,17 @@ export const SpdPage: React.FC = () => {
   return (
     <div className="min-h-full overflow-y-auto bg-slate-50 p-4 pb-24 sm:p-6 sm:pb-24 lg:p-8 lg:pb-24">
       <div className="mx-auto max-w-7xl space-y-6">
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-          <div>
-            <h1 className="text-2xl font-semibold tracking-tight text-slate-900">Surat Perjalanan Dinas</h1>
-            <p className="mt-1 text-sm text-slate-500">Isi data perjalanan, periksa isian otomatis, lalu unduh PDF.</p>
-          </div>
-          <div>
-            <input
-              ref={fileRef}
-              type="file"
-              accept=".xlsx"
-              className="hidden"
-              onChange={(e) => {
-                const file = e.target.files?.[0];
-                e.target.value = '';
-                if (file) void handleImport(file);
-              }}
-            />
-            <Button
-              type="button"
-              variant="secondary"
-              disabled={busy !== null || status === 'loading'}
-              leadingIcon={busy === 'impor' ? <Loader2 size={16} className="animate-spin" /> : <FileSpreadsheet size={16} />}
-              onClick={() => fileRef.current?.click()}
-            >
-              Muat Excel SPD
-            </Button>
-          </div>
-        </div>
+        <h1 className="text-2xl font-semibold tracking-tight text-slate-900">Surat Perjalanan Dinas</h1>
 
-        {importNotice && <NoticeBar type={importNotice.type} onClose={() => setImportNotice(null)}>{importNotice.message}</NoticeBar>}
         {status === 'unavailable' && (
           <NoticeBar type="warning">
-            Penyimpanan SPD belum disiapkan di database. PDF tetap bisa dibuat, tetapi riwayat hilang saat halaman ini ditutup.
+            Penyimpanan SPD belum disiapkan di database. PDF tetap bisa dibuat, tetapi SPD tidak tersimpan di riwayat.
           </NoticeBar>
         )}
         {status === 'error' && <NoticeBar type="error">Riwayat SPD gagal dimuat: {loadError}</NoticeBar>}
         {(status === 'ready' || status === 'unavailable') && records.length === 0 && (
           <p className="text-sm text-slate-600">
-            Belum ada riwayat SPD, jadi isian otomatis masih kosong. Unduh spreadsheet SPD sebagai .xlsx, lalu pilih “Muat Excel SPD”.
+            Belum ada riwayat SPD, jadi isian otomatis masih kosong.
           </p>
         )}
 
@@ -411,55 +379,21 @@ export const SpdPage: React.FC = () => {
                     <Button type="button" variant="tertiary" className="px-0! py-0!" onClick={() => startNew()}>Mulai SPD baru</Button>
                   )}
                 </div>
-                <div className="grid gap-4 md:grid-cols-2">
-                  <Field label="Nama" required error={errors.nama}>
+                <div className="grid gap-4 md:grid-cols-6">
+                  <Field className="md:col-span-3" label="Nama" required error={errors.nama}>
                     {(p) => <PegawaiCombobox inputProps={p} pegawai={pilihanNama} value={spd.nama} onChange={(value) => set('nama', value)} />}
                   </Field>
-                  <Field label="Tempat tujuan" required error={errors.tujuan}>
+                  <Field className="md:col-span-3" label="Tempat tujuan" required error={errors.tujuan}>
                     {(p) => <input {...p} type="text" list={`${listId}-tujuan`} autoComplete="off" value={spd.tujuan} onChange={(e) => set('tujuan', e.target.value)} />}
                   </Field>
-                  <Field label="Tanggal berangkat" required error={errors.tanggalMulai}>
+                  <Field className="md:col-span-2" label="Tanggal berangkat" required error={errors.tanggalMulai}>
                     {(p) => <input {...p} type="date" value={spd.tanggalMulai} onChange={(e) => set('tanggalMulai', e.target.value)} />}
                   </Field>
-                  <Field label="Tanggal kembali" required error={errors.tanggalKembali}>
+                  <Field className="md:col-span-2" label="Tanggal kembali" required error={errors.tanggalKembali}>
                     {(p) => <input {...p} type="date" min={spd.tanggalMulai || undefined} value={spd.tanggalKembali} onChange={(e) => set('tanggalKembali', e.target.value)} />}
                   </Field>
+                  {textField('kendaraan', 'Berkendaraan', undefined, 'md:col-span-2')}
                 </div>
-                {bisaAturNama && (
-                  <div className="space-y-3">
-                    <Button
-                      type="button"
-                      variant="tertiary"
-                      className="px-0! py-0!"
-                      aria-expanded={showNames}
-                      aria-controls={namesId}
-                      onClick={() => setShowNames((v) => !v)}
-                    >
-                      {showNames ? 'Tutup pengaturan nama' : 'Atur daftar nama'}
-                    </Button>
-                    {showNames && (
-                      <fieldset id={namesId} className="rounded-lg border border-slate-200 p-4">
-                        <legend className="px-1 text-sm font-medium text-slate-900">Nama yang muncul di pilihan</legend>
-                        <p className="mb-3 text-xs text-slate-500">Berlaku untuk semua pengguna. SPD orang yang tidak dicentang tetap ada di riwayat.</p>
-                        {namesError && <div className="mb-3"><NoticeBar type="error" onClose={() => setNamesError('')}>{namesError}</NoticeBar></div>}
-                        <div className="grid gap-x-4 gap-y-2 sm:grid-cols-2 lg:grid-cols-3">
-                          {pegawai.map((p) => (
-                            <label key={p.nama} className="flex items-center gap-2 text-sm text-slate-700">
-                              <input
-                                type="checkbox"
-                                className="h-4 w-4 accent-[#0066cc]"
-                                checked={!p.diLuarTim}
-                                disabled={savingName !== ''}
-                                onChange={() => void toggleNama(p)}
-                              />
-                              {p.nama}
-                            </label>
-                          ))}
-                        </div>
-                      </fieldset>
-                    )}
-                  </div>
-                )}
                 <datalist id={`${listId}-tujuan`}>{daftarTujuan.map((t) => <option key={t} value={t} />)}</datalist>
                 <datalist id={`${listId}-jabatan`}>{jabatanLain.map((j) => <option key={j} value={j} />)}</datalist>
 
@@ -497,21 +431,16 @@ export const SpdPage: React.FC = () => {
                 </Button>
               </section>
 
-              <section className="space-y-4 border-t border-slate-200 pt-6">
-                <div>
-                  <h2 className="text-lg font-semibold tracking-tight text-slate-900">Isian otomatis</h2>
-                  <p className="mt-1 text-sm text-slate-500">
-                    {cleanText(nama)
-                      ? 'Diambil dari SPD terakhir dan bisa diubah. Isian bertanda “Belum ada data” akan kosong di PDF.'
-                      : 'Pilih nama di atas, lalu bagian ini terisi sendiri dari SPD terakhirnya.'}
-                  </p>
-                </div>
+              <Disclosure as="h2" title="Isian otomatis" note={ringkasanAuto} open={showAuto} onToggle={() => setShowAuto((v) => !v)}>
+                <p className="text-sm text-slate-500">
+                  {cleanText(nama)
+                    ? 'Diambil dari SPD terakhir dan bisa diubah. Isian bertanda “Belum ada data” akan kosong di PDF.'
+                    : 'Pilih nama di atas, lalu bagian ini terisi sendiri dari SPD terakhirnya.'}
+                </p>
                 <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-                  {textField('jabatan', 'Jabatan', `${listId}-jabatan`)}
-                  {textField('noPekerja', 'No. pekerja')}
-                  {textField('asal', 'Asal')}
-                  {textField('kendaraan', 'Berkendaraan')}
-                  {textField('biaya', 'Biaya ditanggung oleh')}
+                  {AUTO_LABELS.map(([field, label]) => (
+                    <React.Fragment key={field}>{textField(field, label, field === 'jabatan' ? `${listId}-jabatan` : undefined)}</React.Fragment>
+                  ))}
                   <Field label="Jenis perjalanan">
                     {(p) => (
                       <select {...p} value={spd.jenis} onChange={(e) => set('jenis', e.target.value as SpdJenis)}>
@@ -522,43 +451,32 @@ export const SpdPage: React.FC = () => {
                   </Field>
                 </div>
 
-                <div className="rounded-lg border border-slate-200">
-                  <button
-                    type="button"
-                    aria-expanded={showOptional}
-                    aria-controls={optionalId}
-                    onClick={() => setShowOptional((v) => !v)}
-                    className="flex w-full items-center gap-3 rounded-lg px-4 py-3 text-left hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0071e3]"
-                  >
-                    <span className="min-w-0 flex-1">
-                      <span className="block text-sm font-medium text-slate-900">Pangkat, eselon, dan cuti (opsional)</span>
-                      <span className="block text-xs text-slate-500">
-                        {optionalCount ? `${optionalCount} isian terisi` : 'Kosong di PDF kecuali diisi'}
-                      </span>
-                    </span>
-                    <ChevronDown size={18} className={`shrink-0 text-slate-500 transition-transform ${showOptional ? 'rotate-180' : ''}`} />
-                  </button>
-                  {showOptional && (
-                    <div id={optionalId} className="grid gap-4 border-t border-slate-200 p-4 sm:grid-cols-2 lg:grid-cols-4">
-                      {optionalField('pangkat', 'Pangkat / golongan')}
-                      {optionalField('eselon', 'Eselon')}
-                      {CUTI_FIELDS.map(([key, label]) => (
-                        <Field key={key} label={label}>
-                          {(p) => (
-                            <input
-                              {...p}
-                              type="text"
-                              autoComplete="off"
-                              value={spd.cuti[key]}
-                              onChange={(e) => setAuto('cuti', { ...spd.cuti, [key]: e.target.value })}
-                            />
-                          )}
-                        </Field>
-                      ))}
-                    </div>
-                  )}
-                </div>
-              </section>
+                <Disclosure
+                  as="h3"
+                  title="Pangkat, eselon, dan cuti (opsional)"
+                  note={optionalCount ? `${optionalCount} isian terisi` : 'Kosong di PDF kecuali diisi'}
+                  open={showOptional}
+                  onToggle={() => setShowOptional((v) => !v)}
+                >
+                  <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+                    {optionalField('pangkat', 'Pangkat / golongan')}
+                    {optionalField('eselon', 'Eselon')}
+                    {CUTI_FIELDS.map(([key, label]) => (
+                      <Field key={key} label={label}>
+                        {(p) => (
+                          <input
+                            {...p}
+                            type="text"
+                            autoComplete="off"
+                            value={spd.cuti[key]}
+                            onChange={(e) => setAuto('cuti', { ...spd.cuti, [key]: e.target.value })}
+                          />
+                        )}
+                      </Field>
+                    ))}
+                  </div>
+                </Disclosure>
+              </Disclosure>
 
               <section className="space-y-4 border-t border-slate-200 pt-6">
                 <h2 className="text-lg font-semibold tracking-tight text-slate-900">Nomor dan tanda tangan</h2>
@@ -572,7 +490,7 @@ export const SpdPage: React.FC = () => {
                   <Field label="Kota surat">
                     {(p) => <input {...p} type="text" value={spd.kotaSurat} onChange={(e) => set('kotaSurat', e.target.value)} />}
                   </Field>
-                  <Field label="Tanggal surat" hint={touched.has('tanggalSurat') ? undefined : saran.asalNilai.tanggalSurat}>
+                  <Field label="Tanggal surat" hint={tanggalMulai && !touched.has('tanggalSurat') ? 'Mengikuti tanggal berangkat' : undefined}>
                     {(p) => <input {...p} type="date" value={spd.tanggalSurat} onChange={(e) => setAuto('tanggalSurat', e.target.value)} />}
                   </Field>
                 </div>
@@ -591,7 +509,6 @@ export const SpdPage: React.FC = () => {
                       <Field
                         label={spd.penandatangan.length > 1 ? `Jabatan penanda tangan ${i + 1}` : 'Jabatan penanda tangan'}
                         missing={Boolean(cleanText(nama)) && !p.jabatan}
-                        hint={touched.has('penandatangan') ? undefined : saran.asalNilai.penandatangan}
                       >
                         {(f) => <input {...f} type="text" value={p.jabatan} onChange={(e) => updateSigner(i, 'jabatan', e.target.value)} />}
                       </Field>

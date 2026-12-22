@@ -253,52 +253,37 @@ export type SpdAutoField =
 
 export interface SpdSaran {
   values: Partial<Pick<SpdData, SpdAutoField>>;
-  /** Asal setiap nilai, untuk ditampilkan di bawah isian. */
-  asalNilai: Partial<Record<SpdAutoField, string>>;
 }
 
 /** Pangkat, eselon, dan cuti sengaja tidak disarankan: kosong kecuali diisi pengguna. */
 const PERSON_FIELDS = ['noPekerja', 'jabatan', 'asal', 'biaya', 'nomorKode'] as const;
 
-const sumberLabel = (r: SpdRecord) => `Dari SPD ${formatTanggal(r.tanggalMulai) || 'terdahulu'}`;
 const hasSigner = (r: SpdRecord) => r.penandatangan.some((p) => p.nama);
 
 export function buildSaran(
   spd: Pick<SpdData, 'nama' | 'tujuan' | 'tanggalMulai'>,
   records: SpdRecord[],
 ): SpdSaran {
-  const saran: SpdSaran = { values: {}, asalNilai: {} };
+  const saran: SpdSaran = { values: {} };
   const terbaru = sortTerbaru(records);
   const milikOrang = spd.nama ? terbaru.filter((r) => isSamePerson(r.nama, spd.nama)) : [];
 
   for (const field of PERSON_FIELDS) {
     const source = milikOrang.find((r) => r[field]);
-    if (source) {
-      saran.values[field] = source[field];
-      saran.asalNilai[field] = sumberLabel(source);
-    }
+    if (source) saran.values[field] = source[field];
   }
 
   const signerSource = milikOrang.find(hasSigner);
-  if (signerSource) {
-    saran.values.penandatangan = signerSource.penandatangan.map((p) => ({ ...p }));
-    saran.asalNilai.penandatangan = sumberLabel(signerSource);
-  }
+  if (signerSource) saran.values.penandatangan = signerSource.penandatangan.map((p) => ({ ...p }));
 
   // Kendaraan bergantung pada tujuan, bukan pada orangnya.
   const tujuan = cleanText(spd.tujuan).toLowerCase();
   const kendaraanSource = tujuan
     ? terbaru.find((r) => r.kendaraan && cleanText(r.tujuan).toLowerCase() === tujuan)
     : undefined;
-  if (kendaraanSource) {
-    saran.values.kendaraan = kendaraanSource.kendaraan;
-    saran.asalNilai.kendaraan = `${sumberLabel(kendaraanSource)} ke tujuan yang sama`;
-  }
+  if (kendaraanSource) saran.values.kendaraan = kendaraanSource.kendaraan;
 
-  if (spd.tanggalMulai) {
-    saran.values.tanggalSurat = spd.tanggalMulai;
-    saran.asalNilai.tanggalSurat = 'Mengikuti tanggal berangkat';
-  }
+  if (spd.tanggalMulai) saran.values.tanggalSurat = spd.tanggalMulai;
   return saran;
 }
 
