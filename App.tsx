@@ -21,7 +21,6 @@ const CalendarPage = lazy(() => import('./pages/CalendarPage').then((module) => 
 const WorkPage = lazy(() => import('./pages/WorkPage').then((module) => ({ default: module.WorkPage })));
 const LingSignPage = lazy(() => import('./pages/LingSignPage').then((module) => ({ default: module.LingSignPage })));
 const DokumenPage = lazy(() => import('./pages/DokumenPage').then((module) => ({ default: module.DokumenPage })));
-const CooperationDocumentsPage = lazy(() => import('./pages/CooperationDocumentsPage').then((module) => ({ default: module.CooperationDocumentsPage })));
 const AssetPage = lazy(() => import('./pages/AssetPage').then((module) => ({ default: module.AssetPage })));
 const CloseProjectPage = lazy(() => import('./pages/CloseProjectPage').then((module) => ({ default: module.CloseProjectPage })));
 
@@ -69,8 +68,6 @@ const AuthenticatedApp: React.FC = () => {
             <LingSignPage />
           ) : activePage === PageView.DOKUMEN ? (
             <DokumenPage />
-          ) : activePage === PageView.COOPERATION_DOCUMENTS ? (
-            <CooperationDocumentsPage />
           ) : activePage === PageView.ASSET ? (
             <AssetPage />
           ) : activePage === PageView.CLOSE_PROJECT ? (
