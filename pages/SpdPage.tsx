@@ -1,10 +1,12 @@
 import React, { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
-import { AlertTriangle, CheckCircle2, ChevronDown, Download, FileText, Loader2, Plus, Search, Trash2, X, XCircle } from 'lucide-react';
+import { AlertTriangle, CheckCircle2, ChevronDown, FileText, Loader2, Plus, Search, Trash2, X, XCircle } from 'lucide-react';
+import type jsPDF from 'jspdf';
+import { SpdPratinjau } from '../components/SpdPratinjau';
 import { PilihanCombobox, type PilihanItem } from '../components/PilihanCombobox';
 import { Button, Card, StatusBadge } from '../components/ui';
 import {
-  buildSaran, cleanText, CUTI_FIELDS, emptySpd, findNomorBentrok, formatNomor, formatTanggal, groupPegawai, isSamePerson, MAX_PENGIKUT,
-  normalizeSpd, sortTerbaru, validateSpd,
+  buildSaran, cleanText, CUTI_FIELDS, emptySpd, findNomorBentrok, formatNomor, formatTanggal, groupPegawai, isSamePerson, kendaraanBaku, MAX_PENGIKUT,
+  normalizeSpd, PILIHAN_KENDARAAN, sortTerbaru, spdFileName, validateSpd,
   type SpdAutoField, type SpdData, type SpdErrors, type SpdJenis, type SpdPengikut, type SpdRecord,
 } from '../lib/spd/spd';
 import { cariTujuan, gabungTujuan } from '../lib/spd/wilayah';
@@ -152,7 +154,12 @@ export const SpdPage: React.FC = () => {
   const [showErrors, setShowErrors] = useState(false);
   const [showAuto, setShowAuto] = useState(false);
   const [showOptional, setShowOptional] = useState(false);
-  const [busy, setBusy] = useState<'pdf' | null>(null);
+  const [busy, setBusy] = useState<'pratinjau' | 'terbit' | null>(null);
+  /** Surat yang sedang diperiksa. `id` null berarti SPD baru. */
+  const [pratinjau, setPratinjau] = useState<{ id: string | null; data: SpdData; pdf: jsPDF; gambar: string } | null>(null);
+  const [terbitError, setTerbitError] = useState('');
+  /** Mengunci klik ganda; `busy` baru berubah setelah render, dan SPD ganda tidak bisa dihapus dari aplikasi. */
+  const sedangTerbit = useRef(false);
   const [search, setSearch] = useState('');
   const [year, setYear] = useState('');
   const [visible, setVisible] = useState(HISTORY_STEP);
@@ -252,6 +259,7 @@ export const SpdPage: React.FC = () => {
     const { id, sumber, sumberKunci, createdAt, diLuarTim, ...data } = record;
     setDraft({
       ...data,
+      kendaraan: kendaraanBaku(data.kendaraan) || data.kendaraan,
       keperluan: data.keperluan.length ? data.keperluan : [''],
       penandatangan: data.penandatangan.length ? data.penandatangan : emptySpd().penandatangan,
     });
@@ -283,7 +291,9 @@ export const SpdPage: React.FC = () => {
     }
   };
 
-  const handleDownload = async () => {
+  /** Hanya membuat pratinjau. Menyimpan dan mengunduh terjadi di `handleTerbitkan`. */
+  const handleGenerate = async () => {
+    if (busy) return;
     if (Object.keys(validateSpd(spd)).length > 0) {
       setShowErrors(true);
       setNotice({ type: 'error', message: 'Lengkapi isian yang ditandai merah.' });
@@ -291,35 +301,52 @@ export const SpdPage: React.FC = () => {
       requestAnimationFrame(() => formRef.current?.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus());
       return;
     }
-    setBusy('pdf');
+    setBusy('pratinjau');
     setNotice(null);
-    const final = normalizeSpd(spd);
+    setTerbitError('');
+    const data = normalizeSpd(spd);
     try {
-      const { downloadSpdPDF } = await import('../utils/generateSpdPDF');
-      await downloadSpdPDF(final);
+      const { buildSpdPDF, renderSpdPreview } = await import('../utils/generateSpdPDF');
+      const pdf = await buildSpdPDF(data);
+      setPratinjau({ id: activeId, data, pdf, gambar: await renderSpdPreview(pdf) });
     } catch (err) {
-      setNotice({ type: 'error', message: `PDF gagal dibuat: ${errorMessage(err)}` });
-      setBusy(null);
-      return;
-    }
-    try {
-      if (status !== 'ready') throw new SpdTableUnavailableError();
-      const { record, cutiTersimpan } = await saveSpdRecord(activeId, final);
-      setRecords((prev) => [record, ...prev.filter((r) => r.id !== record.id)]);
-      setEditingId(record.id);
-      setNotice(cutiTersimpan
-        ? { type: 'success', message: 'PDF diunduh dan SPD tersimpan di riwayat.' }
-        : { type: 'warning', message: 'PDF diunduh dan SPD tersimpan, kecuali isian cuti karena database belum menyediakan kolomnya.' });
-    } catch (err) {
-      setNotice({
-        type: 'warning',
-        message: err instanceof SpdTableUnavailableError
-          ? 'PDF diunduh, tetapi SPD ini belum tersimpan di riwayat karena penyimpanan belum siap.'
-          : `PDF diunduh, tetapi SPD ini gagal disimpan: ${errorMessage(err)}`,
-      });
+      setNotice({ type: 'error', message: `Pratinjau SPD gagal dibuat: ${errorMessage(err)}` });
     } finally {
       setBusy(null);
     }
+  };
+
+  /** Menyimpan dan mengunduh persis surat yang tampil di pratinjau. */
+  const handleTerbitkan = async () => {
+    if (!pratinjau || sedangTerbit.current) return;
+    sedangTerbit.current = true;
+    const { id, data, pdf } = pratinjau;
+    setBusy('terbit');
+    setTerbitError('');
+    let hasil: Notice;
+    try {
+      if (status !== 'ready') throw new SpdTableUnavailableError();
+      const { record, cutiTersimpan } = await saveSpdRecord(id, data);
+      setRecords((prev) => [record, ...prev.filter((r) => r.id !== record.id)]);
+      setEditingId(record.id);
+      hasil = cutiTersimpan
+        ? { type: 'success', message: 'SPD diterbitkan: tersimpan di riwayat dan PDF diunduh.' }
+        : { type: 'warning', message: 'SPD diterbitkan dan PDF diunduh, tetapi isian cuti tidak tersimpan karena database belum menyediakan kolomnya.' };
+    } catch (err) {
+      if (!(err instanceof SpdTableUnavailableError)) {
+        // Pratinjau tetap terbuka supaya bisa dicoba lagi; PDF belum diunduh.
+        setTerbitError(`SPD belum diterbitkan karena gagal disimpan: ${errorMessage(err)}`);
+        setBusy(null);
+        sedangTerbit.current = false;
+        return;
+      }
+      hasil = { type: 'warning', message: 'PDF diunduh, tetapi SPD ini belum tersimpan di riwayat karena penyimpanan belum siap.' };
+    }
+    pdf.save(spdFileName(data));
+    setPratinjau(null);
+    setNotice(hasil);
+    setBusy(null);
+    sedangTerbit.current = false;
   };
 
   const daftarTahun = useMemo(
@@ -354,8 +381,8 @@ export const SpdPage: React.FC = () => {
       {(p) => <input {...p} type="text" autoComplete="off" value={spd[field]} onChange={(e) => setAuto(field, e.target.value)} />}
     </Field>
   );
-  const textField = (field: 'noPekerja' | 'jabatan' | 'asal' | 'kendaraan' | 'biaya', label: string, list?: string, className?: string) => (
-    <Field className={className} label={label} {...autoNote(field)}>
+  const textField = (field: 'noPekerja' | 'jabatan' | 'asal' | 'biaya', label: string, list?: string) => (
+    <Field label={label} {...autoNote(field)}>
       {(p) => <input {...p} type="text" list={list} value={spd[field]} onChange={(e) => setAuto(field, e.target.value)} />}
     </Field>
   );
@@ -381,7 +408,7 @@ export const SpdPage: React.FC = () => {
           <Card>
             <form
               noValidate
-              onSubmit={(e) => { e.preventDefault(); void handleDownload(); }}
+              onSubmit={(e) => { e.preventDefault(); void handleGenerate(); }}
               className="space-y-8"
             >
               <section className="space-y-4">
@@ -414,7 +441,16 @@ export const SpdPage: React.FC = () => {
                   <Field className="md:col-span-2" label="Tanggal kembali" required error={errors.tanggalKembali}>
                     {(p) => <input {...p} type="date" min={spd.tanggalMulai || undefined} value={spd.tanggalKembali} onChange={(e) => set('tanggalKembali', e.target.value)} />}
                   </Field>
-                  {textField('kendaraan', 'Berkendaraan', undefined, 'md:col-span-2')}
+                  <Field className="md:col-span-2" label="Berkendaraan" {...autoNote('kendaraan')}>
+                    {(p) => (
+                      <select {...p} value={spd.kendaraan} onChange={(e) => setAuto('kendaraan', e.target.value)}>
+                        <option value="">Pilih kendaraan</option>
+                        {PILIHAN_KENDARAAN.map((k) => <option key={k} value={k}>{k}</option>)}
+                        {/* Isian SPD lama di luar pilihan tetap tampil supaya tidak berubah diam-diam. */}
+                        {spd.kendaraan && !kendaraanBaku(spd.kendaraan) && <option value={spd.kendaraan}>{spd.kendaraan}</option>}
+                      </select>
+                    )}
+                  </Field>
                 </div>
                 <datalist id={`${listId}-jabatan`}>{jabatanLain.map((j) => <option key={j} value={j} />)}</datalist>
 
@@ -604,13 +640,13 @@ export const SpdPage: React.FC = () => {
                 <Button
                   type="submit"
                   disabled={busy !== null || status === 'loading'}
-                  leadingIcon={busy === 'pdf' ? <Loader2 size={16} className="animate-spin" /> : <Download size={16} />}
+                  leadingIcon={busy === 'pratinjau' ? <Loader2 size={16} className="animate-spin" /> : <FileText size={16} />}
                 >
-                  Unduh PDF
+                  Generate SPD
                 </Button>
                 {activeId && (
                   <p className="text-sm text-slate-500">
-                    Mengunduh lagi akan memperbarui SPD yang sudah tersimpan. Untuk perjalanan lain, pilih “Mulai SPD baru”.
+                    Menerbitkan lagi akan memperbarui SPD yang sudah tersimpan. Untuk perjalanan lain, pilih “Mulai SPD baru”.
                   </p>
                 )}
               </div>
@@ -703,6 +739,17 @@ export const SpdPage: React.FC = () => {
           )}
         </Card>
       </div>
+
+      {pratinjau && (
+        <SpdPratinjau
+          gambar={pratinjau.gambar}
+          keterangan={`Surat Perjalanan Dinas ${pratinjau.data.nama}, tujuan ${pratinjau.data.tujuan}, berangkat ${formatTanggal(pratinjau.data.tanggalMulai)}`}
+          menerbitkan={busy === 'terbit'}
+          error={terbitError}
+          onTerbitkan={() => void handleTerbitkan()}
+          onTutup={() => setPratinjau(null)}
+        />
+      )}
     </div>
   );
 };

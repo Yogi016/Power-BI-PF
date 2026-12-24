@@ -7,7 +7,7 @@
 import assert from 'node:assert';
 import * as XLSX from 'xlsx';
 import {
-  buildSaran, emptySpd, findNomorBentrok, formatNomor, formatTanggal, groupPegawai, isSamePerson,
+  buildSaran, emptySpd, findNomorBentrok, formatNomor, formatTanggal, groupPegawai, isSamePerson, kendaraanBaku,
   normalizeSpd, parseNomor, parseTanggal, pertahankanNoPekerja, spdFileName, validateSpd, type SpdData, type SpdRecord,
 } from '../lib/spd/spd';
 import { parseSpdWorkbook } from '../lib/spd/spdImport';
@@ -72,7 +72,10 @@ const saran = buildSaran({ nama: 'rani kusuma', tujuan: 'bogor ', tanggalMulai: 
 assert.strictEqual(saran.values.jabatan, 'Officer Baru', 'jabatan dari SPD terbaru');
 assert.strictEqual(saran.values.noPekerja, '111', 'mundur ke SPD terakhir yang memuatnya');
 assert.strictEqual(saran.values.penandatangan?.length, 2);
-assert.strictEqual(saran.values.kendaraan, 'Darat & Udara', 'mengikuti tujuan, bukan orang');
+assert.strictEqual(saran.values.kendaraan, 'Darat dan Udara', 'mengikuti tujuan, bukan orang, dan ditulis sesuai pilihan');
+assert.strictEqual(buildSaran({ nama: '', tujuan: 'Bali', tanggalMulai: '' }, history).values.kendaraan, undefined, 'di luar pilihan tidak disarankan');
+assert.deepStrictEqual(['darat', 'Darat/Udara', 'Udara dan Darat', 'Darat, Laut dan Udara', 'Udara', ''].map(kendaraanBaku),
+  ['Darat', 'Darat dan Udara', 'Darat dan Udara', '', '', '']);
 assert.strictEqual(saran.values.tanggalSurat, '2026-12-15');
 assert.strictEqual(saran.values.pangkat, undefined, 'pangkat, eselon, dan cuti tidak pernah disarankan');
 assert.strictEqual(saran.values.eselon, undefined);

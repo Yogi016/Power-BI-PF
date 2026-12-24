@@ -1,5 +1,5 @@
 import jsPDF from 'jspdf';
-import { CUTI_FIELDS, formatNomor, formatTanggal, MAX_PENGIKUT, normalizeSpd, spdFileName, type SpdData } from '../lib/spd/spd';
+import { CUTI_FIELDS, formatNomor, formatTanggal, MAX_PENGIKUT, normalizeSpd, type SpdData } from '../lib/spd/spd';
 
 /**
  * PDF SPD yang meniru lembar spreadsheet SPD: A4 tegak, satu halaman.
@@ -338,6 +338,20 @@ export async function buildSpdPDF(spd: SpdData): Promise<jsPDF> {
   return createSpdPDF(spd, await loadLogo());
 }
 
-export async function downloadSpdPDF(spd: SpdData): Promise<void> {
-  (await buildSpdPDF(spd)).save(spdFileName(spd));
+/** Gambar halaman SPD untuk pratinjau. Dipakai karena browser HP sering tidak bisa menampilkan PDF di dalam halaman. */
+export async function renderSpdPreview(doc: jsPDF): Promise<string> {
+  const pdfjsLib = await import('pdfjs-dist');
+  pdfjsLib.GlobalWorkerOptions.workerSrc = new URL('pdfjs-dist/build/pdf.worker.min.mjs', import.meta.url).toString();
+  const task = pdfjsLib.getDocument({ data: doc.output('arraybuffer') });
+  try {
+    const page = await (await task.promise).getPage(1);
+    const viewport = page.getViewport({ scale: 2.5 });
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.ceil(viewport.width);
+    canvas.height = Math.ceil(viewport.height);
+    await page.render({ canvas, viewport }).promise;
+    return canvas.toDataURL('image/png');
+  } finally {
+    void task.destroy();
+  }
 }

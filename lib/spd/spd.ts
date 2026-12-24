@@ -255,6 +255,14 @@ export interface SpdSaran {
   values: Partial<Pick<SpdData, SpdAutoField>>;
 }
 
+export const PILIHAN_KENDARAAN = ['Darat', 'Darat dan Udara'] as const;
+
+/** Menyamakan tulisan lama seperti "Darat & Udara" dengan pilihan yang ada. Kosong bila tidak ada yang cocok. */
+export function kendaraanBaku(teks: string): string {
+  const kunci = (t: string) => [...new Set(t.toLowerCase().split(/[^a-z]+/).filter((k) => k && k !== 'dan'))].sort().join(' ');
+  return PILIHAN_KENDARAAN.find((pilihan) => kunci(pilihan) === kunci(teks)) ?? '';
+}
+
 /** Pangkat, eselon, dan cuti sengaja tidak disarankan: kosong kecuali diisi pengguna. */
 const PERSON_FIELDS = ['noPekerja', 'jabatan', 'asal', 'biaya', 'nomorKode'] as const;
 
@@ -279,9 +287,9 @@ export function buildSaran(
   // Kendaraan bergantung pada tujuan, bukan pada orangnya.
   const tujuan = cleanText(spd.tujuan).toLowerCase();
   const kendaraanSource = tujuan
-    ? terbaru.find((r) => r.kendaraan && cleanText(r.tujuan).toLowerCase() === tujuan)
+    ? terbaru.find((r) => kendaraanBaku(r.kendaraan) && cleanText(r.tujuan).toLowerCase() === tujuan)
     : undefined;
-  if (kendaraanSource) saran.values.kendaraan = kendaraanSource.kendaraan;
+  if (kendaraanSource) saran.values.kendaraan = kendaraanBaku(kendaraanSource.kendaraan);
 
   if (spd.tanggalMulai) saran.values.tanggalSurat = spd.tanggalMulai;
   return saran;
